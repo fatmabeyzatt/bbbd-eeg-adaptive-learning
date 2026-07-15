@@ -11,19 +11,68 @@ import yaml
 DEFAULT_CONFIG_PATH = Path("configs/default.yaml")
 
 
-def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
-    """YAML yapılandırmasını yükler ve zorunlu başlangıç alanlarını doğrular."""
+def load_yaml_mapping(path: str | Path, description: str = "Yapılandırma") -> dict[str, Any]:
+    """Bir YAML dosyasını kökü eşleme olacak şekilde güvenle yükler."""
     config_path = Path(path)
     if not config_path.is_file():
-        raise FileNotFoundError(f"Yapılandırma dosyası bulunamadı: {config_path}")
+        raise FileNotFoundError(f"{description} dosyası bulunamadı: {config_path}")
 
     with config_path.open("r", encoding="utf-8") as stream:
         config = yaml.safe_load(stream)
 
     if not isinstance(config, dict):
-        raise ValueError("Yapılandırmanın kök değeri bir eşleme olmalıdır.")
+        raise ValueError(f"{description} kök değeri bir eşleme olmalıdır.")
+    return config
+
+
+def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
+    """YAML proje yapılandırmasını yükler ve bilimsel korumaları doğrular."""
+    config = load_yaml_mapping(path)
     validate_config(config)
     return config
+
+
+def load_local_config(path: str | Path) -> dict[str, Any]:
+    """Git dışında tutulan bilgisayara özel YAML ayarlarını yükler."""
+    return load_yaml_mapping(path, description="Yerel yapılandırma")
+
+
+def resolve_archive_definitions(
+    project_config: dict[str, Any],
+    local_config: dict[str, Any],
+    experiments: list[int] | tuple[int, ...] | None = None,
+) -> list[dict[str, Any]]:
+    """Takip edilen arşiv metadata'sı ile bilgisayara özel yolları birleştirir."""
+    project_archives = project_config.get("dataset_archives")
+    local_archives = local_config.get("dataset_archives")
+    if not isinstance(project_archives, dict) or not isinstance(local_archives, dict):
+        raise ValueError("Her iki yapılandırmada dataset_archives eşlemesi bulunmalıdır.")
+
+    selected = set(experiments) if experiments is not None else None
+    definitions: list[dict[str, Any]] = []
+    for name, metadata in project_archives.items():
+        local_metadata = local_archives.get(name)
+        if not isinstance(metadata, dict) or not isinstance(local_metadata, dict):
+            raise ValueError(f"Eksik veya geçersiz arşiv yapılandırması: {name}")
+        experiment = int(metadata["experiment"])
+        if selected is not None and experiment not in selected:
+            continue
+        if "path" not in local_metadata:
+            raise ValueError(f"Yerel arşiv yolu eksik: {name}")
+        definitions.append(
+            {
+                "name": name,
+                "experiment": experiment,
+                "expected_md5": str(metadata["expected_md5"]),
+                "path": Path(local_metadata["path"]),
+            }
+        )
+
+    found = {definition["experiment"] for definition in definitions}
+    if selected is not None and found != selected:
+        missing = ", ".join(str(value) for value in sorted(selected - found))
+        raise ValueError(f"Yapılandırılmamış deneyler istendi: {missing}")
+    return sorted(definitions, key=lambda item: item["experiment"])
 
 
 def validate_config(config: dict[str, Any]) -> None:
@@ -62,4 +111,3 @@ def validate_config(config: dict[str, Any]) -> None:
         low, high = limits
         if not 0 < low < high < nyquist:
             raise ValueError(f"{name} bandı Nyquist sınırları içinde değildir.")
-

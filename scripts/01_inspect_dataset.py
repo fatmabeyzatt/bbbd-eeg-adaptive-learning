@@ -1,4 +1,4 @@
-"""BBBD ZIP arşivlerini çıkarmadan doğrulayan komut satırı aracı."""
+"""BBBD ZIP arşivlerini ve güvenle çıkarılmış veri klasörlerini inceleyen araç."""
 
 from __future__ import annotations
 
@@ -8,55 +8,20 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-from bbbd_eeg.config import load_config
-from bbbd_eeg.data_loading import inspect_archive
-
-
-DEFAULT_OUTPUT_PATH = Path("outputs/metrics/archive_inventory.json")
-
-
-def _load_local_config(path: str | Path) -> dict[str, Any]:
-    """Git dışında tutulan bilgisayara özel YAML ayarlarını yükler."""
-    config_path = Path(path)
-    if not config_path.is_file():
-        raise FileNotFoundError(f"Yerel yapılandırma bulunamadı: {config_path}")
-    with config_path.open("r", encoding="utf-8") as stream:
-        config = yaml.safe_load(stream)
-    if not isinstance(config, dict):
-        raise ValueError("Yerel yapılandırmanın kök değeri bir eşleme olmalıdır.")
-    return config
+from bbbd_eeg.config import load_config, load_local_config, resolve_archive_definitions
+from bbbd_eeg.data_loading import (
+    ExtractionVerificationError,
+    compare_extracted_to_archive,
+    inspect_archive,
+    inspect_raw_dataset,
+)
 
 
-def _archive_definitions(
-    project_config: dict[str, Any], local_config: dict[str, Any]
-) -> list[dict[str, Any]]:
-    """Takip edilen metadata ile yerel ZIP yollarını arşiv tanımlarında birleştirir."""
-    project_archives = project_config.get("dataset_archives")
-    local_archives = local_config.get("dataset_archives")
-    if not isinstance(project_archives, dict) or not isinstance(local_archives, dict):
-        raise ValueError("Her iki yapılandırmada dataset_archives eşlemesi bulunmalıdır.")
-
-    definitions: list[dict[str, Any]] = []
-    for name, metadata in project_archives.items():
-        local_metadata = local_archives.get(name)
-        if not isinstance(metadata, dict) or not isinstance(local_metadata, dict):
-            raise ValueError(f"Eksik veya geçersiz arşiv yapılandırması: {name}")
-        if "path" not in local_metadata:
-            raise ValueError(f"Yerel arşiv yolu eksik: {name}")
-        definitions.append(
-            {
-                "name": name,
-                "experiment": int(metadata["experiment"]),
-                "expected_md5": str(metadata["expected_md5"]),
-                "path": Path(local_metadata["path"]),
-            }
-        )
-    return sorted(definitions, key=lambda item: item["experiment"])
+ARCHIVE_OUTPUT_PATH = Path("outputs/metrics/archive_inventory.json")
+EXTRACTED_OUTPUT_PATH = Path("outputs/metrics/extracted_inventory.json")
 
 
-def _print_summary(report: dict[str, Any]) -> None:
+def _print_archive_summary(report: dict[str, Any]) -> None:
     """Büyük dosya envanterini basmadan arşiv doğrulama özetini gösterir."""
     sessions = report["session_directory_counts"]
     print(f"Deney {report['experiment']}: {report['archive_name']}")
@@ -86,37 +51,70 @@ def _print_summary(report: dict[str, Any]) -> None:
     print(f"  Eksik temel BIDS bileşenleri: {', '.join(missing) if missing else 'yok'}")
 
 
+def _print_extracted_summary(report: dict[str, Any]) -> None:
+    """Çıkarılmış deney klasörünün arşiv karşılaştırmalı özetini gösterir."""
+    extracted = report["extracted"]
+    sessions = extracted["session_directory_counts"]
+    print(f"Deney {report['experiment']}: {extracted['dataset_name']}")
+    print(
+        f"  Dosya={extracted['inventory']['file_count']}, "
+        f"boyut={extracted['total_file_bytes']} byte"
+    )
+    print(
+        f"  Katılımcı={extracted['participant_count']}, "
+        f"ses-01={sessions['ses-01']}, ses-02={sessions['ses-02']}"
+    )
+    print(
+        f"  BDF: ham={extracted['raw_bdf_count']}, "
+        f"derivatives={extracted['derivative_bdf_count']}"
+    )
+    missing = extracted["bids_components"]["missing"]
+    print(f"  Eksik temel BIDS bileşenleri: {', '.join(missing) if missing else 'yok'}")
+    print(
+        "  Arşiv envanteri eşleşmesi: "
+        f"{'MATCH' if report['comparison']['matches'] else 'MISMATCH'}"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Komut satırı seçeneklerini tanımlar."""
     parser = argparse.ArgumentParser(
-        description="BBBD ZIP arşivlerini çıkarmadan doğrula ve envanterle."
+        description="BBBD ZIP arşivlerini veya çıkarılmış klasörleri incele."
     )
     parser.add_argument("--config", default="configs/default.yaml")
     parser.add_argument("--local-config", default="configs/local.yaml")
-    parser.add_argument(
+    parser.add_argument("--experiments", nargs="+", type=int)
+    parser.add_argument("--raw-root", default="data/raw")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
         "--inspect-archives",
         action="store_true",
         help="Yapılandırılmış ZIP arşivlerini doğrular.",
     )
-    parser.add_argument("--output", default=str(DEFAULT_OUTPUT_PATH))
+    mode.add_argument(
+        "--inspect-extracted",
+        action="store_true",
+        help="Çıkarılmış klasörleri arşiv envanteriyle karşılaştırır.",
+    )
+    parser.add_argument("--output")
     return parser
 
 
 def main() -> int:
-    """Yapılandırılmış arşivleri doğrular ve mutlak yol içermeyen JSON yazar."""
+    """Seçilen kaynağı inceler ve mutlak yol içermeyen JSON raporu yazar."""
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     parser = build_parser()
     args = parser.parse_args()
-    if not args.inspect_archives:
-        parser.error("Bu aşamada --inspect-archives seçeneği gereklidir.")
 
     try:
         project_config = load_config(args.config)
-        local_config = _load_local_config(args.local_config)
-        definitions = _archive_definitions(project_config, local_config)
-        reports = [
+        local_config = load_local_config(args.local_config)
+        definitions = resolve_archive_definitions(
+            project_config, local_config, experiments=args.experiments
+        )
+        archive_reports = [
             inspect_archive(
                 definition["path"],
                 definition["expected_md5"],
@@ -124,18 +122,45 @@ def main() -> int:
             )
             for definition in definitions
         ]
-    except (FileNotFoundError, KeyError, TypeError, ValueError) as error:
+
+        if args.inspect_archives:
+            payload: dict[str, Any] = {"archives": archive_reports}
+            output_path = Path(args.output) if args.output else ARCHIVE_OUTPUT_PATH
+            summaries = archive_reports
+        else:
+            extracted_reports: list[dict[str, Any]] = []
+            for definition, archive_report in zip(definitions, archive_reports, strict=True):
+                extracted = inspect_raw_dataset(Path(args.raw_root) / definition["name"])
+                comparison = compare_extracted_to_archive(extracted, archive_report)
+                if not comparison["matches"]:
+                    raise ExtractionVerificationError(
+                        f"Deney {definition['experiment']} çıkarımı arşivle eşleşmiyor."
+                    )
+                extracted_reports.append(
+                    {
+                        "experiment": definition["experiment"],
+                        "archive_name": archive_report["archive_name"],
+                        "archive_md5": archive_report["calculated_md5"],
+                        "extracted": extracted,
+                        "comparison": comparison,
+                    }
+                )
+            payload = {"extracted_datasets": extracted_reports}
+            output_path = Path(args.output) if args.output else EXTRACTED_OUTPUT_PATH
+            summaries = extracted_reports
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError) as error:
         parser.exit(1, f"HATA: {error}\n")
 
-    output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"archives": reports}
     with output_path.open("w", encoding="utf-8", newline="\n") as stream:
         json.dump(payload, stream, ensure_ascii=False, indent=2)
         stream.write("\n")
 
-    for report in reports:
-        _print_summary(report)
+    for report in summaries:
+        if args.inspect_archives:
+            _print_archive_summary(report)
+        else:
+            _print_extracted_summary(report)
     print(f"Envanter yazıldı: {output_path.as_posix()}")
     return 0
 
