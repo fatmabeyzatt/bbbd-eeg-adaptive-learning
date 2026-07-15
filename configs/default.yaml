@@ -5,6 +5,13 @@ sampling_rate: 128
 experiments: [2, 3]
 attentive_session: "ses-01"
 distracted_session: "ses-02"
+dataset_archives:
+  experiment2:
+    experiment: 2
+    expected_md5: "e9671316f97e1c3ec1d86a03e0a1ab28"
+  experiment3:
+    experiment: 3
+    expected_md5: "adbe5c4766253d6be7aba530ac820ac9"
 window_length_seconds: 4
 window_step_seconds: 2
 
@@ -34,4 +41,3 @@ realtime_simulation:
 decision_support:
   thresholds_provisional: true
   # Sayısal eşikler, iç içe doğrulama ve uzman değerlendirmesiyle belirlenecektir.
-

@@ -13,6 +13,9 @@ dist/
 .mne/
 joblib_cache/
 
+# Bilgisayara özel veri yolları ve yerel ayarlar.
+configs/local.yaml
+
 # Ham ve üretilen veri dosyaları; .gitkeep dosyaları korunur.
 data/raw/*
 !data/raw/.gitkeep

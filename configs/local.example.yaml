@@ -1,0 +1,6 @@
+# Bu dosyayı local.yaml adıyla kopyalayıp kendi yerel arşiv yollarınızı yazın.
+dataset_archives:
+  experiment2:
+    path: "C:/path/to/experiment2.zip"
+  experiment3:
+    path: "C:/path/to/experiment3.zip"
