@@ -25,6 +25,17 @@ def test_default_config_has_expected_core_values() -> None:
         "expected_channels": 64,
         "expected_sampling_rate": 128,
     }
+    assert config["windowing"] == {
+        "sampling_rate": 128,
+        "window_length_seconds": 4,
+        "window_step_seconds": 2,
+        "window_length_samples": 512,
+        "window_step_samples": 256,
+        "allow_partial_windows": False,
+        "edge_trim_seconds": 0,
+        "reference_mode": "common_average_reference",
+        "expected_channels": 64,
+    }
 
 
 def test_non_provisional_thresholds_are_rejected() -> None:
@@ -33,6 +44,12 @@ def test_non_provisional_thresholds_are_rejected() -> None:
     config["decision_support"]["thresholds_provisional"] = False
     with pytest.raises(ValueError, match="geçici"):
         validate_config(config)
+
+
+def test_edge_trim_is_configurable_to_nonnegative_value() -> None:
+    config = deepcopy(load_config())
+    config["windowing"]["edge_trim_seconds"] = 1
+    validate_config(config)
 
 
 def test_non_provisional_qc_thresholds_are_rejected() -> None:

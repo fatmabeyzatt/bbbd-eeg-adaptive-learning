@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -85,6 +86,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "distracted_session",
         "window_length_seconds",
         "window_step_seconds",
+        "windowing",
         "frequency_bands",
         "preprocessing",
         "quality_control",
@@ -101,6 +103,35 @@ def validate_config(config: dict[str, Any]) -> None:
         raise ValueError("Pencere uzunluğu ve adımı pozitif olmalıdır.")
     if config["window_step_seconds"] > config["window_length_seconds"]:
         raise ValueError("Pencere adımı pencere uzunluğunu aşmamalıdır.")
+
+    windowing = config["windowing"]
+    expected_windowing = {
+        "sampling_rate": config["sampling_rate"],
+        "window_length_seconds": config["window_length_seconds"],
+        "window_step_seconds": config["window_step_seconds"],
+        "window_length_samples": 512,
+        "window_step_samples": 256,
+        "allow_partial_windows": False,
+        "reference_mode": config["preprocessing"]["reference_mode"],
+        "expected_channels": config["preprocessing"]["expected_channels"],
+    }
+    mismatched_windowing = sorted(
+        field
+        for field, expected in expected_windowing.items()
+        if windowing.get(field) != expected
+    )
+    if mismatched_windowing:
+        raise ValueError(
+            "Pencereleme politikasıyla uyuşmayan alanlar: "
+            + ", ".join(mismatched_windowing)
+        )
+    edge_trim_seconds = windowing.get("edge_trim_seconds")
+    if (
+        not isinstance(edge_trim_seconds, (int, float))
+        or not isfinite(edge_trim_seconds)
+        or edge_trim_seconds < 0
+    ):
+        raise ValueError("edge_trim_seconds negatif olmayan sonlu sayı olmalıdır.")
     if config["evaluation"].get("group_column") != "participant_key":
         raise ValueError(
             "Deneyler arası güvenli denek ayrımı için group_column "

@@ -15,6 +15,17 @@ dataset_archives:
 window_length_seconds: 4
 window_step_seconds: 2
 
+windowing:
+  sampling_rate: 128
+  window_length_seconds: 4
+  window_step_seconds: 2
+  window_length_samples: 512
+  window_step_samples: 256
+  allow_partial_windows: false
+  edge_trim_seconds: 0
+  reference_mode: common_average_reference
+  expected_channels: 64
+
 frequency_bands:
   theta: [4, 8]
   alpha: [8, 13]

@@ -8,6 +8,19 @@ politikası ve artefakt dışlama ölçütleri veri incelemesinden sonra sabitle
 Theta 4–8 Hz, alfa 8–13 Hz ve beta 13–30 Hz bantları için güç ve/veya bağıl güç
 özellikleri planlanır; PSD yöntemi ve parametreleri önceden kaydedilecektir.
 
+Pencere sınırları 128 Hz'de 512 örneklik (4 saniye) pencere ve 256 örneklik
+(2 saniye) adımla `[start_sample, stop_sample)` biçiminde deterministik hesaplanır.
+Eksik son pencere kullanılmaz ve sinyal akışında aynı anda yalnızca tek pencere
+okunur. `edge_trim_seconds` başlangıçta 0'dır; veri incelemesi farklı bir kenar
+kırpma gerekçesi sağlarsa yapılandırılabilir, değişiklik yöntem kararı olarak
+kaydedilmelidir.
+
+%50 örtüşen komşu pencereler ortak EEG örnekleri içerdiğinden farklı train/test
+gruplarına dağıtılamaz. Bütün pencereler kendi `participant_key` değeriyle aynı
+fold içinde tutulur; pencere veya kayıt düzeyinde rastgele bölme yapılmaz. Böylece
+aynı katılımcıdan ve özellikle örtüşen bölümlerden doğrudan sinyal sızıntısı
+engellenir.
+
 ## MNE header kalite kontrolü
 
 Ana analize uygun manifest kayıtlarının işlenmiş BDF dosyaları
