@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bbbd-eeg-adaptive-learning"
+version = "0.1.0"
+description = "BBBD EEG verisiyle dikkat eğilimi analizi ve uyarlanabilir içerik sunumu araştırma prototipi"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Araştırma amaçlı; lisans daha sonra belirlenecektir." }
+authors = [{ name = "TEKNOFEST Proje Ekibi" }]
+dependencies = [
+  "numpy",
+  "pandas",
+  "scipy",
+  "mne",
+  "mne-bids",
+  "scikit-learn",
+  "matplotlib",
+  "seaborn",
+  "PyYAML",
+  "joblib",
+  "streamlit",
+  "plotly",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+pythonpath = ["src"]
+

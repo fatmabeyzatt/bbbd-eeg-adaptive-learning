@@ -1,0 +1,14 @@
+numpy
+pandas
+scipy
+mne
+mne-bids
+scikit-learn
+matplotlib
+seaborn
+PyYAML
+joblib
+streamlit
+plotly
+pytest
+

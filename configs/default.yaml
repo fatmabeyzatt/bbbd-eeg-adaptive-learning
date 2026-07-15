@@ -1,0 +1,37 @@
+# Proje başlangıç ayarları. Karar destek eşikleri bilimsel olarak henüz
+# belirlenmemiştir; doğrulama tamamlanmadan nihai eşik gibi kullanılmamalıdır.
+random_seed: 42
+sampling_rate: 128
+experiments: [2, 3]
+attentive_session: "ses-01"
+distracted_session: "ses-02"
+window_length_seconds: 4
+window_step_seconds: 2
+
+frequency_bands:
+  theta: [4, 8]
+  alpha: [8, 13]
+  beta: [13, 30]
+
+evaluation:
+  primary_split: "leave_one_subject_out"
+  group_column: "subject_id"
+  primary_metric: "balanced_accuracy"
+
+base_models:
+  logistic_regression: {}
+  svm: {}
+  random_forest: {}
+
+ensemble:
+  soft_voting: {}
+  stacking: {}
+
+realtime_simulation:
+  enabled: true
+  playback_sampling_rate: 128
+
+decision_support:
+  thresholds_provisional: true
+  # Sayısal eşikler, iç içe doğrulama ve uzman değerlendirmesiyle belirlenecektir.
+
