@@ -49,6 +49,15 @@ def test_default_config_has_expected_core_values() -> None:
         "total_power_band": [4, 30],
         "epsilon": 1.0e-30,
         "region_psd_aggregation": "mean_after_channel_psd",
+        "extreme_ratio_absolute_threshold": 100.0,
+    }
+    assert config["window_exclusions"] == {
+        "enabled": True,
+        "policy": "paired_overlap_safe_near_zero_exclusion_v1",
+        "manifest": "data/metadata/window_exclusions.csv",
+        "source_invalid_count": 154,
+        "total_excluded_window_count": 380,
+        "expected_final_window_count": 81_152,
     }
 
 

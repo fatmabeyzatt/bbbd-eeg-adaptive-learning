@@ -28,6 +28,13 @@
     0.5 Hz high-pass bildirimi farklıdır. Analiz 4–30 Hz (theta 4–8, alpha 8–13,
     beta 13–30 Hz) ile sınırlı olduğundan bu tutarsızlık kaydedilecek, yeni filtre
     eklenerek geriye dönük tahmin yapılmayacaktır.
+11. **Yerel near-zero artefaktlar eşli ve örtüşme güvenli pencere düzeyinde
+    dışlanacaktır.** `paired_overlap_safe_near_zero_exclusion_v1`, model sonuçları
+    görülmeden belirlenmiştir. Sorun yalnızca işlenmiş BDF'nin yerel bloklarındadır;
+    ham eşlerinde fizyolojik güç vardır ve epsilon düşürülmeyecektir. Tüm kayıt veya
+    katılımcıyı atmak yerine kaynak invalid pencereler, gerçek örnekleriyle örtüşen
+    komşular ve attentive/distracted karşı koşul eşleri birlikte dışlanarak yüzde 50
+    örtüşmeden kaynaklanan artefakt sızıntısı ve sınıf dengesizliği önlenecektir.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.

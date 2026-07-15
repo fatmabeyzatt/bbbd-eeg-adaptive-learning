@@ -44,6 +44,15 @@ feature_extraction:
   total_power_band: [4, 30]
   epsilon: 1.0e-30  # V²; yalnızca log/oran kararlılığı ve flat-window koruması.
   region_psd_aggregation: mean_after_channel_psd
+  extreme_ratio_absolute_threshold: 100.0  # Kalite özeti için geçici raporlama eşiği.
+
+window_exclusions:
+  enabled: true
+  policy: paired_overlap_safe_near_zero_exclusion_v1
+  manifest: data/metadata/window_exclusions.csv
+  source_invalid_count: 154
+  total_excluded_window_count: 380
+  expected_final_window_count: 81152
 
 preprocessing:
   input_data: dataset_preprocessed

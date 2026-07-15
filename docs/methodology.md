@@ -87,6 +87,27 @@ Spektral entropi 4–30 Hz PSD binlerinin olasılık kütlesi üzerinden hesapla
 `log(N)` ile normalize edilir. Bu aşama yalnızca altı pencerelik pilottur; 81.532
 pencerenin tam özellik çıkarımı ayrıca etkinleştirilmeden çalıştırılamaz.
 
+## İşlenmiş sinyal artefaktları için pencere dışlama politikası
+
+Tam özellik çıkarımı öncesinde tanımlanan
+`paired_overlap_safe_near_zero_exclusion_v1` politikası, model sonuçları görülmeden
+ve yalnızca sinyal kalite teşhisine dayanarak sabitlenmiştir. Deney 3'teki `sub-15`
+ve `sub-16` kayıtlarında bulunan 154 pencerenin 4–30 Hz gücü, CAR uygulanmadan önce
+de `epsilon=1e-30 V²` altında kalmıştır. Aynı zaman aralıklarının ham BDF
+karşılıklarında fizyolojik büyüklükte güç mevcuttur; sorun ham kayıtta değil,
+işlenmiş BDF içinde yerel ve rank-1/sabit sinyal blokları biçimindedir. Epsilon'u
+düşürmek bu sayısal kalıntıları fizyolojik EEG yapmayacağından eşik değiştirilmez.
+
+Artefaktlar bütün katılımcıyı veya kaydı kapsamamaktadır; bu nedenle tüm
+katılımcı/kayıt çifti yerine yalnızca etkilenen pencere aralıkları dışlanır. Dört
+saniyelik pencereler iki saniye adımla yüzde 50 örtüştüğünden, invalid pencereyle
+pozitif uzunlukta gerçek örnek kesişimi olan aynı kayıt pencereleri de dışlanır.
+Böylece aynı bozuk sinyal örnekleri komşu bir pencereden analize geri sızmaz.
+Koşulların pencere düzeyindeki dengesi ve aynı participant+task içindeki eşli
+karşılaştırma korunmak üzere, her kaynak/örtüşen pencerenin attentive ↔
+distracted_dual_task karşı koşulundaki aynı örnek aralığı da dışlanır. Bu politika
+katılımcı gruplamasını veya LOSO fold sahipliğini değiştirmez.
+
 ## Sızıntısız değerlendirme
 
 Birincil dış döngü Leave-One-Subject-Out'tur. Her dış katta test katılımcısı

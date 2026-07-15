@@ -89,6 +89,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "windowing",
         "frequency_bands",
         "feature_extraction",
+        "window_exclusions",
         "preprocessing",
         "quality_control",
         "evaluation",
@@ -147,6 +148,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "average": "mean",
         "total_power_band": [4, 30],
         "region_psd_aggregation": "mean_after_channel_psd",
+        "extreme_ratio_absolute_threshold": 100.0,
     }
     mismatched_features = sorted(
         field for field, expected in expected_feature_extraction.items()
@@ -165,6 +167,18 @@ def validate_config(config: dict[str, Any]) -> None:
             "Deneyler arası güvenli denek ayrımı için group_column "
             "'participant_key' olmalıdır."
         )
+
+    exclusions = config["window_exclusions"]
+    expected_exclusions = {
+        "enabled": True,
+        "policy": "paired_overlap_safe_near_zero_exclusion_v1",
+        "manifest": "data/metadata/window_exclusions.csv",
+        "source_invalid_count": 154,
+        "total_excluded_window_count": 380,
+        "expected_final_window_count": 81_152,
+    }
+    if exclusions != expected_exclusions:
+        raise ValueError("Pencere dışlama politikası doğrulanmış v1 ayarlarıyla uyuşmuyor.")
 
     preprocessing = config["preprocessing"]
     expected_preprocessing = {
