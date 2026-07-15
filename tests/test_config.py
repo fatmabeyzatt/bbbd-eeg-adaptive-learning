@@ -36,6 +36,19 @@ def test_default_config_has_expected_core_values() -> None:
         "reference_mode": "common_average_reference",
         "expected_channels": 64,
     }
+    assert config["feature_extraction"] == {
+        "method": "welch",
+        "nperseg": 256,
+        "noverlap": 128,
+        "nfft": 256,
+        "window": "hann",
+        "detrend": "constant",
+        "scaling": "density",
+        "average": "mean",
+        "total_power_band": [4, 30],
+        "epsilon": 1.0e-30,
+        "region_psd_aggregation": "mean_after_channel_psd",
+    }
 
 
 def test_non_provisional_thresholds_are_rejected() -> None:

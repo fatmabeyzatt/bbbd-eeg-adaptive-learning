@@ -67,6 +67,26 @@ alpha 8–13 Hz ve beta 13–30 Hz ile, yani toplam 4–30 Hz analiz aralığıy
 sınırlı olduğundan yeni bir filtreyle kaynaklardan birini taklit etmeye
 çalışılmayacaktır.
 
+## Pilot Welch PSD ve bölgesel özellikler
+
+CAR uygulanmış 64 × 512 pencerede her kanalın PSD'si ayrı ayrı SciPy Welch ile
+hesaplanır: 128 Hz, Hann pencere, `nperseg=256`, `noverlap=128`, `nfft=256`,
+constant detrend, density scaling ve mean average. Bu ayarlar 0,5 Hz frekans
+çözünürlüğü üretir. Kanal zaman serileri PSD öncesinde bölge içinde **kesinlikle
+ortalama edilmez**; kanal PSD'leri hesaplandıktan sonra her bölgenin PSD'si ilgili
+kanal PSD'lerinin aritmetik ortalamasıdır (`mean_after_channel_psd`). PSD birimi
+V²/Hz, frekans boyunca trapezoid integraliyle hesaplanan mutlak güç birimi V²'dir.
+
+Bantlar kesişimsiz theta `4 <= f < 8`, alpha `8 <= f < 13` ve beta
+`13 <= f <= 30` olarak tanımlanır. Sürekli sayısal integrali kesintisiz bölmek için
+8 ve 13 Hz değerleri komşu integrallerin ortak, sıfır-ölçülü uç noktalarıdır; böylece
+alan iki kez sayılmaz. Relative power paydası 4–30 Hz toplam integralidir. Log ve
+oran kararlılığı için `epsilon=1e-30 V²` kullanılır; herhangi bir bölgenin toplam
+gücü bu değerin altındaysa pencere doldurulmaz, açık invalid-window sonucu üretilir.
+Spektral entropi 4–30 Hz PSD binlerinin olasılık kütlesi üzerinden hesaplanır ve
+`log(N)` ile normalize edilir. Bu aşama yalnızca altı pencerelik pilottur; 81.532
+pencerenin tam özellik çıkarımı ayrıca etkinleştirilmeden çalıştırılamaz.
+
 ## Sızıntısız değerlendirme
 
 Birincil dış döngü Leave-One-Subject-Out'tur. Her dış katta test katılımcısı

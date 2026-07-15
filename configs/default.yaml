@@ -31,6 +31,19 @@ frequency_bands:
   alpha: [8, 13]
   beta: [13, 30]
 
+feature_extraction:
+  method: welch
+  nperseg: 256
+  noverlap: 128
+  nfft: 256
+  window: hann
+  detrend: constant
+  scaling: density
+  average: mean
+  total_power_band: [4, 30]
+  epsilon: 1.0e-30  # V²; yalnızca log/oran kararlılığı ve flat-window koruması.
+  region_psd_aggregation: mean_after_channel_psd
+
 preprocessing:
   input_data: dataset_preprocessed
   reference_mode: common_average_reference

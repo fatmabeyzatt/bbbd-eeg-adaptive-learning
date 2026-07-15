@@ -88,6 +88,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "window_step_seconds",
         "windowing",
         "frequency_bands",
+        "feature_extraction",
         "preprocessing",
         "quality_control",
         "evaluation",
@@ -132,6 +133,32 @@ def validate_config(config: dict[str, Any]) -> None:
         or edge_trim_seconds < 0
     ):
         raise ValueError("edge_trim_seconds negatif olmayan sonlu sayı olmalıdır.")
+
+    feature_extraction = config["feature_extraction"]
+    expected_feature_extraction = {
+        "method": "welch",
+        "nperseg": 256,
+        "noverlap": 128,
+        "nfft": 256,
+        "window": "hann",
+        "detrend": "constant",
+        "scaling": "density",
+        "average": "mean",
+        "total_power_band": [4, 30],
+        "region_psd_aggregation": "mean_after_channel_psd",
+    }
+    mismatched_features = sorted(
+        field for field, expected in expected_feature_extraction.items()
+        if feature_extraction.get(field) != expected
+    )
+    if mismatched_features:
+        raise ValueError(
+            "Welch özellik politikasıyla uyuşmayan alanlar: "
+            + ", ".join(mismatched_features)
+        )
+    epsilon = feature_extraction.get("epsilon")
+    if not isinstance(epsilon, (int, float)) or not isfinite(epsilon) or epsilon <= 0:
+        raise ValueError("feature_extraction epsilon pozitif ve sonlu olmalıdır.")
     if config["evaluation"].get("group_column") != "participant_key":
         raise ValueError(
             "Deneyler arası güvenli denek ayrımı için group_column "
