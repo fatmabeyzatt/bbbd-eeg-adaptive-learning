@@ -23,6 +23,7 @@ dependencies = [
   "joblib",
   "streamlit",
   "plotly",
+  "psutil",
 ]
 
 [project.optional-dependencies]

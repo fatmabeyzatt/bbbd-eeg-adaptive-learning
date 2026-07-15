@@ -136,6 +136,7 @@ def validate_config(config: dict[str, Any]) -> None:
 
     feature_extraction = config["feature_extraction"]
     expected_feature_extraction = {
+        "feature_schema_version": 1,
         "method": "welch",
         "nperseg": 256,
         "noverlap": 128,

@@ -10,5 +10,6 @@ PyYAML
 joblib
 streamlit
 plotly
+psutil
 pytest
 

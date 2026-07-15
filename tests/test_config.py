@@ -37,6 +37,7 @@ def test_default_config_has_expected_core_values() -> None:
         "expected_channels": 64,
     }
     assert config["feature_extraction"] == {
+        "feature_schema_version": 1,
         "method": "welch",
         "nperseg": 256,
         "noverlap": 128,

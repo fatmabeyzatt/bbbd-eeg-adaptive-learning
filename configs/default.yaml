@@ -32,6 +32,7 @@ frequency_bands:
   beta: [13, 30]
 
 feature_extraction:
+  feature_schema_version: 1
   method: welch
   nperseg: 256
   noverlap: 128
