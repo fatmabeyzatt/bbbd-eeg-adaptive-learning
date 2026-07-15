@@ -54,6 +54,19 @@ window_exclusions:
   total_excluded_window_count: 380
   expected_final_window_count: 81152
 
+eda:
+  source_features: outputs/features/features.csv
+  source_sha256: 1176733660c797fa2ee601121779c5cc7af5f24c19320f9e6ef42662f5ce6f32
+  difference_direction: distracted_dual_task_minus_attentive
+  bootstrap_iterations: 5000
+  bootstrap_seed: 20250715
+  confidence_level: 0.95
+  wilcoxon_zero_method: wilcox
+  fdr_alpha: 0.05
+  high_correlation_threshold: 0.90
+  low_variance_relative_threshold: 1.0e-12
+  outlier_iqr_multiplier: 1.5
+
 preprocessing:
   input_data: dataset_preprocessed
   reference_mode: common_average_reference

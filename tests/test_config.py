@@ -59,6 +59,11 @@ def test_default_config_has_expected_core_values() -> None:
         "total_excluded_window_count": 380,
         "expected_final_window_count": 81_152,
     }
+    assert config["eda"]["bootstrap_iterations"] == 5000
+    assert config["eda"]["bootstrap_seed"] == 20250715
+    assert config["eda"]["difference_direction"] == (
+        "distracted_dual_task_minus_attentive"
+    )
 
 
 def test_non_provisional_thresholds_are_rejected() -> None:

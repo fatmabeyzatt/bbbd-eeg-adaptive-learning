@@ -90,6 +90,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "frequency_bands",
         "feature_extraction",
         "window_exclusions",
+        "eda",
         "preprocessing",
         "quality_control",
         "evaluation",
@@ -179,6 +180,23 @@ def validate_config(config: dict[str, Any]) -> None:
     }
     if exclusions != expected_exclusions:
         raise ValueError("Pencere dışlama politikası doğrulanmış v1 ayarlarıyla uyuşmuyor.")
+
+    eda = config["eda"]
+    expected_eda = {
+        "source_features": "outputs/features/features.csv",
+        "source_sha256": "1176733660c797fa2ee601121779c5cc7af5f24c19320f9e6ef42662f5ce6f32",
+        "difference_direction": "distracted_dual_task_minus_attentive",
+        "bootstrap_iterations": 5000,
+        "bootstrap_seed": 20250715,
+        "confidence_level": 0.95,
+        "wilcoxon_zero_method": "wilcox",
+        "fdr_alpha": 0.05,
+        "high_correlation_threshold": 0.90,
+        "low_variance_relative_threshold": 1.0e-12,
+        "outlier_iqr_multiplier": 1.5,
+    }
+    if eda != expected_eda:
+        raise ValueError("Katılımcı-temelli EDA ayarları doğrulanmış yapılandırmayla uyuşmuyor.")
 
     preprocessing = config["preprocessing"]
     expected_preprocessing = {

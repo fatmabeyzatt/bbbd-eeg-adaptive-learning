@@ -108,6 +108,25 @@ karşılaştırma korunmak üzere, her kaynak/örtüşen pencerenin attentive �
 distracted_dual_task karşı koşulundaki aynı örnek aralığı da dışlanır. Bu politika
 katılımcı gruplamasını veya LOSO fold sahipliğini değiştirmez.
 
+## Participant-level exploratory analysis
+
+Keşifsel özellik karşılaştırmasında örtüşen pencereler bağımsız istatistiksel
+örnekler olarak kullanılmaz. Pencereler önce kendi `recording_key` değerleri
+içinde özellik bazında ortalanır; attentive ve distracted kayıtları daha sonra
+aynı `experiment + participant_key + task` anahtarı içinde eşlenir. Fark yönü
+daima `distracted_dual_task - attentive` olarak tanımlanır. Görev düzeyindeki
+eşlenmiş farklar son olarak `participant_key` içinde ortalanır; böylece ana
+istatistiksel analizde her katılımcı her özellik için yalnızca bir değer sağlar.
+
+Birleşik analiz iki yönlü Wilcoxon signed-rank testi, paired Cohen's dz,
+matched-pairs rank-biserial correlation, participant-level bootstrap güven
+aralığı ve 65 özelliklik Benjamini–Hochberg FDR ailesi kullanır. Deney 2 ve 3
+özetleri yalnızca keşifsel duyarlılık analizidir. Aykırı veya düşük varyanslı
+özellikler raporlanır fakat silinmez, winsorize edilmez ve standartlaştırılmaz.
+Sonuçlar model performansı değildir. Bu EDA, ileride test katılımcılarından
+özellik seçmek için kullanılmayacaktır; model içinde özellik seçimi gerekirse
+yalnızca ilgili eğitim fold'larında yapılacaktır.
+
 ## Sızıntısız değerlendirme
 
 Birincil dış döngü Leave-One-Subject-Out'tur. Her dış katta test katılımcısı
