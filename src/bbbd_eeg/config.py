@@ -86,6 +86,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "window_length_seconds",
         "window_step_seconds",
         "frequency_bands",
+        "quality_control",
         "evaluation",
         "decision_support",
     }
@@ -106,6 +107,20 @@ def validate_config(config: dict[str, Any]) -> None:
         )
     if config["decision_support"].get("thresholds_provisional") is not True:
         raise ValueError("Doğrulanmamış karar eşikleri geçici olarak işaretlenmelidir.")
+
+    quality_control = config["quality_control"]
+    if quality_control.get("thresholds_provisional") is not True:
+        raise ValueError("QC eşikleri geçici olarak işaretlenmelidir.")
+    positive_qc_fields = (
+        "expected_sfreq",
+        "expected_eeg_channels",
+        "minimum_duration_seconds",
+        "sample_duration_seconds",
+        "flat_peak_to_peak_threshold_volts",
+        "amplitude_warning_threshold_volts",
+    )
+    if any(float(quality_control.get(field, 0)) <= 0 for field in positive_qc_fields):
+        raise ValueError("Bütün QC eşikleri pozitif olmalıdır.")
 
     nyquist = config["sampling_rate"] / 2
     for name, limits in config["frequency_bands"].items():

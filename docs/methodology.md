@@ -8,6 +8,26 @@ politikası ve artefakt dışlama ölçütleri veri incelemesinden sonra sabitle
 Theta 4–8 Hz, alfa 8–13 Hz ve beta 13–30 Hz bantları için güç ve/veya bağıl güç
 özellikleri planlanır; PSD yöntemi ve parametreleri önceden kaydedilecektir.
 
+## MNE header kalite kontrolü
+
+Ana analize uygun manifest kayıtlarının işlenmiş BDF dosyaları
+`mne.io.read_raw_bdf(..., preload=False)` ile açılır. Tam sinyal belleğe alınmaz;
+filtreleme, yeniden örnekleme, referanslama veya sinyal düzeltmesi yapılmaz. Header
+bilgilerine ek olarak yalnızca ilk, orta ve son geçerli dört saniyelik bölümler
+okunur. Bu bölümlerde sonlu olmayan değer, kanal başına peak-to-peak, sıfır
+varyans ve maksimum mutlak genlik ölçülür.
+
+Header FAIL kararı; okunamayan/eksik dosya, 128 Hz dışı örnekleme, 64 dışı EEG
+kanal sayısı, dört saniyeden kısa süre, örneklerde NaN/Inf veya modal 64 EEG kanal
+adı+sırası ile uyuşmazlık durumlarıyla sınırlıdır. Dosya boyutu farkı, düz/çok
+düşük değişimli kanal ve yüksek mutlak genlik bu aşamada yalnızca `qc_warning`
+üretir; kayıt otomatik olarak silinmez veya manifest uygunluğu değiştirilmez.
+
+`configs/default.yaml` içindeki dört saniyelik örnek süresi, 1e-12 V düz kanal
+peak-to-peak eşiği ve 1e-3 V genlik uyarı eşiği dahil bütün QC eşikleri
+**geçicidir** (`thresholds_provisional: true`). Bu değerler veri dağılımı ve uzman
+incelemesiyle doğrulanmadan bilimsel nihai eşik olarak yorumlanmaz.
+
 ## Sızıntısız değerlendirme
 
 Birincil dış döngü Leave-One-Subject-Out'tur. Her dış katta test katılımcısı

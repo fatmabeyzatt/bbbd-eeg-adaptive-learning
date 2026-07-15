@@ -20,6 +20,16 @@ frequency_bands:
   alpha: [8, 13]
   beta: [13, 30]
 
+quality_control:
+  # Bu eşikler veri setine özgü bilimsel doğrulama tamamlanana kadar geçicidir.
+  thresholds_provisional: true
+  expected_sfreq: 128
+  expected_eeg_channels: 64
+  minimum_duration_seconds: 4
+  sample_duration_seconds: 4
+  flat_peak_to_peak_threshold_volts: 1.0e-12
+  amplitude_warning_threshold_volts: 1.0e-3
+
 evaluation:
   primary_split: "leave_one_subject_out"
   group_column: "participant_key"
