@@ -13,7 +13,7 @@ def test_default_config_has_expected_core_values() -> None:
     assert config["sampling_rate"] == 128
     assert config["window_length_seconds"] == 4
     assert config["window_step_seconds"] == 2
-    assert config["evaluation"]["group_column"] == "subject_id"
+    assert config["evaluation"]["group_column"] == "participant_key"
     assert config["decision_support"]["thresholds_provisional"] is True
 
 
@@ -23,4 +23,3 @@ def test_non_provisional_thresholds_are_rejected() -> None:
     config["decision_support"]["thresholds_provisional"] = False
     with pytest.raises(ValueError, match="geçici"):
         validate_config(config)
-

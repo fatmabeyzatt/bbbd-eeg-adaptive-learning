@@ -16,6 +16,13 @@ kalibrasyon ve Stacking meta-öğrenicisi yalnızca dış eğitim verisindeki gr
 korumalı iç katlarla uyarlanır. Test katı yalnızca son değerlendirme için bir kez
 kullanılır. Tüm modeller aynı dış katlar üzerinde karşılaştırılır.
 
+BBBD deneylerinin her birindeki `subject_id` değerleri deney içinde anlamlıdır;
+aynı etiketin Deney 2 ve Deney 3'te aynı kişiyi temsil ettiği varsayılmaz. Bu
+nedenle gruplama sütunu, deney numarası ile özgün BIDS kimliğini birleştiren
+`participant_key` değeridir (`exp2_sub-01`, `exp3_sub-01` gibi). Böylece deneyler
+birleştirildiğinde farklı katılımcılar yanlışlıkla tek grup sayılmaz ve aynı
+deney-katılımcı anahtarının eğitim/test taraflarına sızması engellenir.
+
 Birincil metrik balanced accuracy'dir. Sınıf bazlı duyarlılık, özgüllük,
 F1, ROC-AUC/PR-AUC (uygun olduğunda), Brier skoru ve kalibrasyon eğrileri ek
 olarak raporlanacaktır. Katılımcı bazlı sonuç dağılımı toplu metrikle birlikte
@@ -36,4 +43,3 @@ Model çıktısı doğrudan pedagojik hüküm değildir. Ayrı katman, mevcut di
 eğilimine göre mola, içeriği bölme veya etkileşim ekleme gibi sunum stratejileri
 önerir. Eşikler henüz bilimsel olarak belirlenmemiştir; katılımcıdan bağımsız
 doğrulama ve uzman değerlendirmesi tamamlanmadan nihai kabul edilmez.
-

@@ -99,8 +99,11 @@ def validate_config(config: dict[str, Any]) -> None:
         raise ValueError("Pencere uzunluğu ve adımı pozitif olmalıdır.")
     if config["window_step_seconds"] > config["window_length_seconds"]:
         raise ValueError("Pencere adımı pencere uzunluğunu aşmamalıdır.")
-    if config["evaluation"].get("group_column") != "subject_id":
-        raise ValueError("Denek bazlı ayrım için group_column 'subject_id' olmalıdır.")
+    if config["evaluation"].get("group_column") != "participant_key":
+        raise ValueError(
+            "Deneyler arası güvenli denek ayrımı için group_column "
+            "'participant_key' olmalıdır."
+        )
     if config["decision_support"].get("thresholds_provisional") is not True:
         raise ValueError("Doğrulanmamış karar eşikleri geçici olarak işaretlenmelidir.")
 

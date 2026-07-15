@@ -22,7 +22,7 @@ frequency_bands:
 
 evaluation:
   primary_split: "leave_one_subject_out"
-  group_column: "subject_id"
+  group_column: "participant_key"
   primary_metric: "balanced_accuracy"
 
 base_models:
