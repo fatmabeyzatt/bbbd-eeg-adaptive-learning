@@ -16,6 +16,15 @@ def test_default_config_has_expected_core_values() -> None:
     assert config["evaluation"]["group_column"] == "participant_key"
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
+    assert config["preprocessing"] == {
+        "input_data": "dataset_preprocessed",
+        "reference_mode": "common_average_reference",
+        "sensitivity_reference_modes": ["none"],
+        "additional_filtering": False,
+        "signal_unit_after_mne": "V",
+        "expected_channels": 64,
+        "expected_sampling_rate": 128,
+    }
 
 
 def test_non_provisional_thresholds_are_rejected() -> None:

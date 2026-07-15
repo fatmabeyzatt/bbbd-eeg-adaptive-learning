@@ -28,6 +28,32 @@ peak-to-peak eşiği ve 1e-3 V genlik uyarı eşiği dahil bütün QC eşikleri
 **geçicidir** (`thresholds_provisional: true`). Bu değerler veri dağılımı ve uzman
 incelemesiyle doğrulanmadan bilimsel nihai eşik olarak yorumlanmaz.
 
+## Kanal montajı, referans ve filtre politikası
+
+Ana analiz, doğrulanan 64 kanallı `biosemi64` montaj adlarını ve
+`configs/channel_regions.yaml` içindeki sürüm 1 bölge eşlemesini kullanır. BDF
+dosyaları MNE tarafından volt cinsine dönüştürülür. BIDS `eeg.json` dosyalarındaki
+`EEGReference: none` alanı uygulanmış bir analiz referansını belgelememektedir;
+bu nedenle kaynak referans **UNKNOWN** kabul edilir. BioSemi CMS/DRL elektrotları
+aktif elektrot sisteminin ortak-mod geri besleme/ground düzenidir ve analiz
+referansı sayılmaz.
+
+Ana analizde her channels × samples bölümüne, her zaman noktasındaki 64 kanal
+ortalamasını çıkaran common average reference (CAR) uygulanacaktır. CAR, açıkça
+tanımlanabilir ve bütün kayıtlara aynı biçimde uygulanabilir bir referans sağladığı
+için seçilmiştir. Sonuçların bu seçime bağımlılığını görmek için aynı analiz
+`none` (yeniden referanslama yok) duyarlılık kolunda tekrarlanacaktır. Girdi zaten
+veri kümesi üreticisinin ön işlenmiş BDF verisidir; ana özellik çıkarımında ek
+high-pass, low-pass veya notch filtre uygulanmayacaktır.
+
+BIDS yan dosyaları dijital high-pass filtresini 0.3 Hz olarak bildirirken,
+[ilgili analiz makalesi](https://doi.org/10.1016/j.isci.2025.113622) yöntem bölümü
+0.5 Hz cutoff bildirmektedir. Bu kaynaklar arası fark çözümlenmiş gibi kabul
+edilmez ve yöntemsel iz kaydında korunur. Planlanan özellikler theta 4–8 Hz,
+alpha 8–13 Hz ve beta 13–30 Hz ile, yani toplam 4–30 Hz analiz aralığıyla
+sınırlı olduğundan yeni bir filtreyle kaynaklardan birini taklit etmeye
+çalışılmayacaktır.
+
 ## Sızıntısız değerlendirme
 
 Birincil dış döngü Leave-One-Subject-Out'tur. Her dış katta test katılımcısı

@@ -20,6 +20,15 @@ frequency_bands:
   alpha: [8, 13]
   beta: [13, 30]
 
+preprocessing:
+  input_data: dataset_preprocessed
+  reference_mode: common_average_reference
+  sensitivity_reference_modes: [none]
+  additional_filtering: false
+  signal_unit_after_mne: V
+  expected_channels: 64
+  expected_sampling_rate: 128
+
 quality_control:
   # Bu eşikler veri setine özgü bilimsel doğrulama tamamlanana kadar geçicidir.
   thresholds_provisional: true

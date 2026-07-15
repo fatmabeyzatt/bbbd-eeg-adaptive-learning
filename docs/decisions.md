@@ -16,7 +16,18 @@
 7. **Prototip kayıtlı EEG oynatacaktır.** 128 örnek/s hızındaki çevrim dışı gerçek
    zaman akış simülasyonu, gerçek EEG cihazı bağlantısı iddiası taşımadan arayüz ve
    zamanlama davranışını göstermeyi sağlar.
+8. **Onaylı kanal montajı `biosemi64`, bölge eşlemesi sürüm 1'dir.** İncelenen 588
+   uygun kaydın tamamında aynı sıralı 64 kanal bulunmuş, bütün adlar standart MNE
+   montajıyla ve 3B koordinatlarla eşleşmiştir.
+9. **Ana analiz referansı CAR'dır.** BIDS `EEGReference: none` değeri kaynak analiz
+   referansını açıklamadığından referans UNKNOWN bırakılır; CMS/DRL analiz referansı
+   kabul edilmez. Her örnekte kanal ortalaması çıkarılacak, ayrıca `none` ile
+   referanssız duyarlılık analizi yürütülecektir.
+10. **Ön işlenmiş BDF'ye ek filtre uygulanmayacaktır.** BIDS yan dosyalarındaki
+    0.3 Hz high-pass ile [makaledeki](https://doi.org/10.1016/j.isci.2025.113622)
+    0.5 Hz high-pass bildirimi farklıdır. Analiz 4–30 Hz (theta 4–8, alpha 8–13,
+    beta 13–30 Hz) ile sınırlı olduğundan bu tutarsızlık kaydedilecek, yeni filtre
+    eklenerek geriye dönük tahmin yapılmayacaktır.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
-

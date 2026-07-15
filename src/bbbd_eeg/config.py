@@ -86,6 +86,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "window_length_seconds",
         "window_step_seconds",
         "frequency_bands",
+        "preprocessing",
         "quality_control",
         "evaluation",
         "decision_support",
@@ -104,6 +105,26 @@ def validate_config(config: dict[str, Any]) -> None:
         raise ValueError(
             "Deneyler arası güvenli denek ayrımı için group_column "
             "'participant_key' olmalıdır."
+        )
+
+    preprocessing = config["preprocessing"]
+    expected_preprocessing = {
+        "input_data": "dataset_preprocessed",
+        "reference_mode": "common_average_reference",
+        "sensitivity_reference_modes": ["none"],
+        "additional_filtering": False,
+        "signal_unit_after_mne": "V",
+        "expected_channels": 64,
+        "expected_sampling_rate": 128,
+    }
+    mismatched = sorted(
+        field
+        for field, expected in expected_preprocessing.items()
+        if preprocessing.get(field) != expected
+    )
+    if mismatched:
+        raise ValueError(
+            "Ön işleme politikasıyla uyuşmayan alanlar: " + ", ".join(mismatched)
         )
     if config["decision_support"].get("thresholds_provisional") is not True:
         raise ValueError("Doğrulanmamış karar eşikleri geçici olarak işaretlenmelidir.")
