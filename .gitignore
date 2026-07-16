@@ -37,6 +37,7 @@ outputs/predictions/*
 !outputs/predictions/.gitkeep
 outputs/logs/*
 !outputs/logs/.gitkeep
+outputs/checkpoints/*
 
 # EEG, arşiv ve büyük veri biçimleri.
 *.bdf

@@ -56,6 +56,13 @@
     seçime katkı sağlamaz. RBF-SVM ana grid'e alınmaz ve yalnızca fold 0/inner 0'da
     5k–10k–20k subset ölçeklenebilirlik kontrolü olarak çalıştırılır. Bu benchmark
     nihai 58-fold karşılaştırma veya model üstünlüğü iddiası değildir.
+15. **Tam LOSO fold'ları atomik ve doğrulanabilir checkpoint'lerle yürütülecektir.**
+    Her fold'un run signature'ı kaynak hash'lerini, 65 özellik şemasını, sabit candidate
+    grid'i ve eğitim politikalarını bağlar. Yalnızca group-disjoint seçilmiş-aday OOF
+    skorları saklanır; outer test candidate seçimine girmez. `complete.json` bütün fold
+    dosyalarından sonra yazılır, bozuk veya imzası farklı checkpoint üzerine sessizce
+    yazılmaz ve 58 geçerli fold tamamlanmadan birleşik sonuç oluşturulmaz. İlk güvenlik
+    doğrulaması yalnızca fold 0'dır ve nihai performans sonucu sayılmaz.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.

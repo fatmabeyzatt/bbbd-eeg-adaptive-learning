@@ -97,6 +97,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "evaluation_protocol",
         "model_pilot",
         "nested_benchmark",
+        "full_loso",
         "decision_support",
     }
     missing = sorted(required.difference(config))
@@ -246,6 +247,27 @@ def validate_config(config: dict[str, Any]) -> None:
     rbf = nested["rbf_scaling"]
     if rbf.get("train_sizes") != [5000, 10000, 20000] or rbf.get("probability") is not False:
         raise ValueError("RBF ölçeklenebilirlik benchmark kapsamı geçersiz.")
+
+    full_loso = config["full_loso"]
+    expected_full_loso = {
+        "protocol_version": "full_nested_loso_v1",
+        "source_features": "outputs/features/features.csv",
+        "source_features_sha256": "1176733660c797fa2ee601121779c5cc7af5f24c19320f9e6ef42662f5ce6f32",
+        "outer_manifest": "data/metadata/outer_loso_folds.csv",
+        "outer_manifest_sha256": "791f3f6fc1ae6808cef8d15e306099fd0eae63c5e7c42bff445d6fccea53e59f",
+        "inner_manifest": "data/metadata/inner_group_folds.csv",
+        "inner_manifest_sha256": "bd93688d5ca80fa8202ea81c02e0a6dc692ed36bcefd31b61c51eb102c2aa2ee",
+        "outer_fold_count": 58, "inner_fold_count": 5, "feature_count": 65,
+        "label_mapping": {"attentive": 0, "distracted_dual_task": 1},
+        "random_seed": 42,
+        "sample_weight_policy": "equal_participant_condition_total_mean_one",
+        "scaler_policy": "fit_on_current_training_fold_only",
+        "selection_policy": "participant_macro_ba_then_std_complexity_candidate_id",
+        "probability_threshold": 0.5, "decision_threshold": 0.0,
+        "checkpoint_root": "outputs/checkpoints/full_loso", "disk_safety_factor": 1.5,
+    }
+    if full_loso != expected_full_loso:
+        raise ValueError("Tam nested LOSO çalıştırıcı config'i sabit v1 protokolüyle uyuşmuyor.")
 
     exclusions = config["window_exclusions"]
     expected_exclusions = {

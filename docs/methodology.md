@@ -213,6 +213,30 @@ atlanır. RBF sonuçları bilimsel model karşılaştırması değildir. İki ou
 üretilen 58-fold süre tahmini kalibrasyon, ensemble ve cross-experiment sürelerini
 içermez ve nihai performans sonucu değildir.
 
+### Tam nested LOSO çalıştırma ve checkpoint politikası
+
+Tam değerlendirme, sabit 12 adaylı grid ile 58 outer LOSO fold'unu bağımsız işler.
+Her inner doğrulama skoru, ilgili katılımcının training tarafında bulunmadığı modelden
+üretilir. Seçilen üç adayın outer-training için group-disjoint OOF skorları kaynak
+`features.csv` satır konumuna bağlanır; feature değerleri checkpoint'e kopyalanmaz.
+Bu skorlar ileride kalibrasyon veya ensemble için kullanılabilecek tek izinli eğitim
+skorlarıdır. Outer test katılımcısı OOF dosyasına veya candidate seçimine giremez.
+
+Bilimsel ayarlar, sıralı feature şeması, kaynak hash'leri ve yazılım ana sürümleri
+deterministik bir `run_signature` ile sabitlenir. Yol, çalışma süresi, RSS ve dosya
+zamanı imzaya dahil edilmez. Her fold çıktısı önce `.partial` dosyasına yazılır ve
+atomik olarak nihai adına taşınır; dosya hash ve kapsam kontrollerinden sonra
+`complete.json` en son oluşturulur. Marker yoksa fold tamamlanmış sayılmaz. Marker
+veya içerik bozuksa otomatik üzerine yazılmaz; açık `CORRUPT_CHECKPOINT` ya da
+`SIGNATURE_MISMATCH` hatasıyla durulur. Geçerli marker yeniden çalıştırmada model
+fit etmeden `VERIFIED_EXISTS` üretir.
+
+Birleşik sonuçlar ancak 58 fold'un tamamı doğrulandıktan sonra `.finalizing`
+dosyaları üzerinden atomik oluşturulur. Bu mühendislik aşamasında yalnızca fold 0
+çalıştırılarak checkpoint/resume davranışı sınanır; tek fold sonucu nihai LOSO
+performansı veya model üstünlüğü olarak yorumlanmaz. Kalibrasyon, voting, stacking,
+cross-experiment değerlendirmesi ve RBF-SVM bu fold doğrulamasına dahil değildir.
+
 Logistic Regression, SVM ve Random Forest temel modellerdir. Olasılıklar eğitim
 verisi içinde kalibre edildikten sonra Soft Voting değerlendirilir. Stacking,
 meta-model girdilerini yalnızca out-of-fold tahminlerden üretir. Model uyuşmazlığı

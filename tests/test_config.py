@@ -51,6 +51,9 @@ def test_default_config_has_expected_core_values() -> None:
         "RF01", "RF02", "RF03", "RF04"
     ]
     assert nested["rbf_scaling"]["train_sizes"] == [5000, 10000, 20000]
+    assert config["full_loso"]["protocol_version"] == "full_nested_loso_v1"
+    assert config["full_loso"]["outer_fold_count"] == 58
+    assert config["full_loso"]["checkpoint_root"] == "outputs/checkpoints/full_loso"
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {
