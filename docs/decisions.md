@@ -43,6 +43,13 @@
     özellik, kalibrasyon veya ensemble seçimine hiçbir biçimde katkı sağlamaz.
     Deney 2→3 ve 3→2 planları yalnızca ikincil domain genellenebilirlik stres
     testidir ve model seçme protokolünün parçası değildir.
+13. **Temel model pipeline'ları önce iki-fold mühendislik pilotuyla sınanacaktır.**
+    Experiment 2 ve 3'ün manifestteki ilk outer fold'ları performansa bakılmadan
+    seçilir. Logistic Regression ve Linear SVM scaler'ı yalnızca outer-training
+    verisinde fit eder; Random Forest scaler kullanmaz. Training katkısı her
+    participant×condition grubunun toplam sample weight'i eşit olacak biçimde
+    dengelenir. Pilot, model üstünlüğü veya nihai LOSO performansı iddiası değildir;
+    hiperparametre araması, kalibrasyon, ensemble ve EDA-temelli özellik seçimi içermez.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.

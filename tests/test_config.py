@@ -29,6 +29,15 @@ def test_default_config_has_expected_core_values() -> None:
         "bootstrap_seed": 20250716,
         "confidence_level": 0.95,
     }
+    assert config["model_pilot"]["label_mapping"] == {
+        "attentive": 0,
+        "distracted_dual_task": 1,
+    }
+    assert config["model_pilot"]["feature_count"] == 65
+    assert config["model_pilot"]["pilot_fold_selection"] == (
+        "first_outer_fold_per_experiment"
+    )
+    assert config["model_pilot"]["random_forest"]["n_estimators"] == 300
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {

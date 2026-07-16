@@ -172,6 +172,26 @@ sunulacaktır.
 
 ## Modeller, belirsizlik ve zaman
 
+### Temel model pipeline mühendislik pilotu
+
+Pipeline güvenliği, nihai 58-fold değerlendirmeden önce yalnızca Experiment 2 ve
+Experiment 3'ün outer manifestteki ilk fold'larında sınanır. Seçim performans veya
+EDA sonucuna bağlı değildir. Bütün modeller önceden tanımlı 65 özelliği kullanır;
+metadata model matrisine girmez ve eksik değer olmadığından imputasyon yapılmaz.
+Outer-training içinde her `participant_key × condition` grubunun toplam sample
+weight'i eşitlenir ve ağırlık ortalaması bire normalize edilir; test metriğine
+sample weight uygulanmaz.
+
+Logistic Regression ve Linear SVM `StandardScaler` parametrelerini yalnızca ilgili
+outer-training özelliklerinden öğrenir. Random Forest scaler kullanmaz. Logistic
+Regression ve Random Forest pozitif-sınıf olasılığı üretirken Linear SVM yalnızca
+`decision_function` skoru üretir; bu skor olasılık olarak adlandırılmaz ve
+kalibrasyon metriği hesaplanmaz. Pencere metrikleri yanında skorlar `recording_key`
+içinde ortalanarak kayıt düzeyi metrikler ayrıca raporlanır. İki pilot katılımcının
+sonucu nihai LOSO performansı değildir ve küçük model/fold farkları bilimsel
+üstünlük olarak yorumlanmaz. Bu pilotta inner seçim, kalibrasyon, soft voting,
+stacking, cross-experiment test veya model artifact yazımı yapılmaz.
+
 Logistic Regression, SVM ve Random Forest temel modellerdir. Olasılıklar eğitim
 verisi içinde kalibre edildikten sonra Soft Voting değerlendirilir. Stacking,
 meta-model girdilerini yalnızca out-of-fold tahminlerden üretir. Model uyuşmazlığı
