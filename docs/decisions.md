@@ -50,6 +50,12 @@
     participant×condition grubunun toplam sample weight'i eşit olacak biçimde
     dengelenir. Pilot, model üstünlüğü veya nihai LOSO performansı iddiası değildir;
     hiperparametre araması, kalibrasyon, ensemble ve EDA-temelli özellik seçimi içermez.
+14. **Nested arama benchmark'ı küçük ve önceden sabitlenmiş grid ile sınırlıdır.**
+    Outer fold 0 ve 30'da aday seçimi yalnızca mevcut beş inner participant-group
+    fold'un participant-macro balanced accuracy değerleriyle yapılır; outer test
+    seçime katkı sağlamaz. RBF-SVM ana grid'e alınmaz ve yalnızca fold 0/inner 0'da
+    5k–10k–20k subset ölçeklenebilirlik kontrolü olarak çalıştırılır. Bu benchmark
+    nihai 58-fold karşılaştırma veya model üstünlüğü iddiası değildir.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.

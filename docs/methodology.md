@@ -192,6 +192,27 @@ sonucu nihai LOSO performansı değildir ve küçük model/fold farkları bilims
 üstünlük olarak yorumlanmaz. Bu pilotta inner seçim, kalibrasyon, soft voting,
 stacking, cross-experiment test veya model artifact yazımı yapılmaz.
 
+### İki-fold nested group-CV arama benchmark'ı
+
+Hiperparametre arama mekanizması outer fold 0 ve 30 üzerinde, önceden kaydedilmiş
+beş inner participant-group fold ile sınanır. Logistic Regression ve Linear SVM
+için `C ∈ {0.01, 0.1, 1, 10}`; Random Forest için config'te kimliklendirilmiş dört
+`max_depth × min_samples_leaf` adayı kullanılır. Her inner fit'te sample weight ve
+StandardScaler yalnızca inner-training verisinden yeniden öğrenilir. Adayın ana
+skoru validation katılımcılarının ayrı balanced accuracy değerlerinin aritmetik
+ortalamasıdır. 1e-6 içindeki eşitliklerde düşük participant-level standart sapma,
+daha basit config sırası ve candidate ID uygulanır. Pooled-window skor seçim için
+yalnızca ikincil bilgidir. Seçilen aday outer-training'in tamamında yeniden fit
+edilir ve outer test yalnızca bir kez değerlendirilir.
+
+RBF-SVM ana candidate grid'in parçası değildir. Yalnızca outer fold 0 / inner fold
+0 ayrımında participant-condition dengeli ve zaman eksenine yayılmış 5k, 10k ve
+20k training subset'leriyle hesaplama uygulanabilirliği ölçülür. Tek fit 180 saniye
+veya süreç RSS'i 4 GiB sınırını aşarsa sonraki boyut `RESOURCE_GUARD` olarak
+atlanır. RBF sonuçları bilimsel model karşılaştırması değildir. İki outer fold'dan
+üretilen 58-fold süre tahmini kalibrasyon, ensemble ve cross-experiment sürelerini
+içermez ve nihai performans sonucu değildir.
+
 Logistic Regression, SVM ve Random Forest temel modellerdir. Olasılıklar eğitim
 verisi içinde kalibre edildikten sonra Soft Voting değerlendirilir. Stacking,
 meta-model girdilerini yalnızca out-of-fold tahminlerden üretir. Model uyuşmazlığı

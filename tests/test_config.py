@@ -38,6 +38,19 @@ def test_default_config_has_expected_core_values() -> None:
         "first_outer_fold_per_experiment"
     )
     assert config["model_pilot"]["random_forest"]["n_estimators"] == 300
+    nested = config["nested_benchmark"]
+    assert nested["outer_folds"] == [0, 30]
+    assert nested["selection_metric"] == "participant_macro_balanced_accuracy"
+    assert [row["candidate_id"] for row in nested["models"]["logistic_regression"]["candidates"]] == [
+        "LR01", "LR02", "LR03", "LR04"
+    ]
+    assert [row["candidate_id"] for row in nested["models"]["linear_svm"]["candidates"]] == [
+        "SVM01", "SVM02", "SVM03", "SVM04"
+    ]
+    assert [row["candidate_id"] for row in nested["models"]["random_forest"]["candidates"]] == [
+        "RF01", "RF02", "RF03", "RF04"
+    ]
+    assert nested["rbf_scaling"]["train_sizes"] == [5000, 10000, 20000]
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {

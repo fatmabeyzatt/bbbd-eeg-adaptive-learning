@@ -96,6 +96,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "evaluation",
         "evaluation_protocol",
         "model_pilot",
+        "nested_benchmark",
         "decision_support",
     }
     missing = sorted(required.difference(config))
@@ -219,6 +220,32 @@ def validate_config(config: dict[str, Any]) -> None:
     }
     if model_pilot != expected_model_pilot:
         raise ValueError("Temel model mühendislik pilotu sabit v1 ayarlarıyla uyuşmuyor.")
+
+    nested = config["nested_benchmark"]
+    if nested.get("protocol_version") != "nested_engineering_benchmark_v1":
+        raise ValueError("Nested benchmark protokol sürümü geçersiz.")
+    if nested.get("outer_folds") != [0, 30] or nested.get("inner_folds") != 5:
+        raise ValueError("Nested benchmark yalnızca outer 0/30 ve beş inner fold kullanmalıdır.")
+    if nested.get("feature_count") != 65 or nested.get("label_mapping") != {
+        "attentive": 0, "distracted_dual_task": 1,
+    }:
+        raise ValueError("Nested benchmark özellik/etiket politikası geçersiz.")
+    expected_candidate_ids = {
+        "logistic_regression": ["LR01", "LR02", "LR03", "LR04"],
+        "linear_svm": ["SVM01", "SVM02", "SVM03", "SVM04"],
+        "random_forest": ["RF01", "RF02", "RF03", "RF04"],
+    }
+    actual_ids = {
+        model: [candidate.get("candidate_id") for candidate in nested["models"][model]["candidates"]]
+        for model in expected_candidate_ids
+    }
+    if actual_ids != expected_candidate_ids:
+        raise ValueError("Nested benchmark candidate grid kimlikleri değiştirilemez.")
+    if nested.get("selection_metric") != "participant_macro_balanced_accuracy":
+        raise ValueError("Nested seçim metriği participant-macro balanced accuracy olmalıdır.")
+    rbf = nested["rbf_scaling"]
+    if rbf.get("train_sizes") != [5000, 10000, 20000] or rbf.get("probability") is not False:
+        raise ValueError("RBF ölçeklenebilirlik benchmark kapsamı geçersiz.")
 
     exclusions = config["window_exclusions"]
     expected_exclusions = {
