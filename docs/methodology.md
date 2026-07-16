@@ -129,6 +129,29 @@ yalnızca ilgili eğitim fold'larında yapılacaktır.
 
 ## Sızıntısız değerlendirme
 
+Ana değerlendirme `participant_group_nested_cv_v1` protokolüdür. Dış döngüde her
+`participant_key` tam bir kez test olur ve o katılımcının bütün görev, kayıt ve
+pencereleri yalnızca test tarafında kalır. Kalan 57 katılımcı, katılımcı ve pencere
+yükü ile deney dağılımını gözeten deterministik beş katlı inner group CV'ye atanır.
+Aynı katılımcı hiçbir outer veya inner ayrımda iki tarafta bulunamaz. Satır düzeyi
+`StratifiedKFold` kullanılmaz.
+
+Birincil sonuç, her outer test katılımcısı için ayrı hesaplanan balanced accuracy
+değerlerinin 58 katılımcı üzerindeki aritmetik ortalamasıdır. Güven aralığı en az
+5.000 tekrarlı, sabit seed'li `participant_key` bootstrap ile hesaplanacaktır;
+pencereler bağımsız bootstrap birimi değildir. Recording-level ve pooled-window
+ölçümleri ikincil olarak ayrı raporlanır. Experiment 2→3 ve 3→2 aktarımları yalnızca
+ikincil domain/genellenebilirlik stres testleridir; test deneyi seçim amacıyla
+kullanılmaz.
+
+Gelecekte scaler, imputasyon ve özellik seçimi yalnızca ilgili training fold'da
+öğrenilebilir. Şu anda eksik değer bulunmadığından otomatik imputasyon eklenmez ve
+başlangıç modelleri önceden belirlenen 65 özelliği kullanır. Outer test katılımcısı
+kalibrasyona, soft-voting ağırlıklarına veya stacking meta-modeline katkı sağlamaz.
+Kalibrasyon ve stacking yalnızca outer-training katılımcılarından group-disjoint
+out-of-fold tahminlerle öğrenilir; base modellerin in-sample tahminleri stacking
+eğitiminde kullanılamaz.
+
 Birincil dış döngü Leave-One-Subject-Out'tur. Her dış katta test katılımcısı
 tamamen ayrılır. İmputasyon, ölçekleme, özellik seçimi, hiperparametre araması,
 kalibrasyon ve Stacking meta-öğrenicisi yalnızca dış eğitim verisindeki grup

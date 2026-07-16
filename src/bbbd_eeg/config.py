@@ -94,6 +94,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "preprocessing",
         "quality_control",
         "evaluation",
+        "evaluation_protocol",
         "decision_support",
     }
     missing = sorted(required.difference(config))
@@ -168,6 +169,26 @@ def validate_config(config: dict[str, Any]) -> None:
             "Deneyler arası güvenli denek ayrımı için group_column "
             "'participant_key' olmalıdır."
         )
+    if config["evaluation"].get("primary_metric") != "participant_macro_balanced_accuracy":
+        raise ValueError("Ana metrik participant-macro balanced accuracy olmalıdır.")
+
+    evaluation_protocol = config["evaluation_protocol"]
+    expected_protocol = {
+        "protocol_version": "participant_group_nested_cv_v1",
+        "source_features": "outputs/features/features.csv",
+        "source_sha256": "1176733660c797fa2ee601121779c5cc7af5f24c19320f9e6ef42662f5ce6f32",
+        "outer_strategy": "leave_one_participant_out",
+        "inner_strategy": "deterministic_balanced_participant_group_kfold",
+        "inner_folds": 5,
+        "assignment_seed": 20250716,
+        "primary_metric": "participant_macro_balanced_accuracy",
+        "bootstrap_unit": "participant_key",
+        "bootstrap_iterations": 5000,
+        "bootstrap_seed": 20250716,
+        "confidence_level": 0.95,
+    }
+    if evaluation_protocol != expected_protocol:
+        raise ValueError("Katılımcı-temelli değerlendirme protokolü v1 ile uyuşmuyor.")
 
     exclusions = config["window_exclusions"]
     expected_exclusions = {

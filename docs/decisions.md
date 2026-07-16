@@ -35,6 +35,14 @@
     katılımcıyı atmak yerine kaynak invalid pencereler, gerçek örnekleriyle örtüşen
     komşular ve attentive/distracted karşı koşul eşleri birlikte dışlanarak yüzde 50
     örtüşmeden kaynaklanan artefakt sızıntısı ve sınıf dengesizliği önlenecektir.
+12. **Model değerlendirmesi participant-group nested protokolünü kullanacaktır.**
+    Ana dış döngü 58 fold'lu leave-one-participant-out LOSO, inner seçim döngüsü
+    yalnızca kalan 57 katılımcıda deterministik beş katlı participant-group CV'dir.
+    Ana metrik 58 ayrı balanced accuracy değerinin aritmetik ortalaması olan
+    participant-macro balanced accuracy'dir. Outer test verisi hiperparametre,
+    özellik, kalibrasyon veya ensemble seçimine hiçbir biçimde katkı sağlamaz.
+    Deney 2→3 ve 3→2 planları yalnızca ikincil domain genellenebilirlik stres
+    testidir ve model seçme protokolünün parçası değildir.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.

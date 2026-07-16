@@ -14,6 +14,21 @@ def test_default_config_has_expected_core_values() -> None:
     assert config["window_length_seconds"] == 4
     assert config["window_step_seconds"] == 2
     assert config["evaluation"]["group_column"] == "participant_key"
+    assert config["evaluation"]["primary_metric"] == "participant_macro_balanced_accuracy"
+    assert config["evaluation_protocol"] == {
+        "protocol_version": "participant_group_nested_cv_v1",
+        "source_features": "outputs/features/features.csv",
+        "source_sha256": "1176733660c797fa2ee601121779c5cc7af5f24c19320f9e6ef42662f5ce6f32",
+        "outer_strategy": "leave_one_participant_out",
+        "inner_strategy": "deterministic_balanced_participant_group_kfold",
+        "inner_folds": 5,
+        "assignment_seed": 20250716,
+        "primary_metric": "participant_macro_balanced_accuracy",
+        "bootstrap_unit": "participant_key",
+        "bootstrap_iterations": 5000,
+        "bootstrap_seed": 20250716,
+        "confidence_level": 0.95,
+    }
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {
