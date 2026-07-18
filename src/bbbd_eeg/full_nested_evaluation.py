@@ -17,11 +17,14 @@ import numpy as np
 import pandas as pd
 import psutil
 import sklearn
+from sklearn.metrics import average_precision_score
 
 from bbbd_eeg.evaluation_checkpoint import (
+    CorruptCheckpointError,
     atomic_csv,
     atomic_json,
     atomic_npz,
+    csv_row_count,
     file_sha256,
     verify_checkpoint,
     write_complete_marker,
@@ -198,6 +201,15 @@ def _checkpoint_expected_counts(train_rows: int, test_rows: int) -> dict[str, in
     }
 
 
+def _checkpoint_convergence_warning_count(folder: str | Path) -> int:
+    root = Path(folder)
+    inner = pd.read_csv(root / "inner_results.csv", usecols=["convergence_warning_count"])
+    metrics = json.loads((root / "fold_metrics.json").read_text(encoding="utf-8"))
+    return int(inner["convergence_warning_count"].sum()) + sum(
+        int(model["convergence_warning_count"]) for model in metrics["models"]
+    )
+
+
 def validate_fold_checkpoint_against_sources(
     folder: str | Path,
     *,
@@ -294,6 +306,7 @@ def run_outer_fold(
             "test_participant_key": verified["test_participant_key"],
             "run_signature": signature, "model_fit_count": 0,
             "checkpoint": verified, "scientific_validation": scientific,
+            "convergence_warning_count": _checkpoint_convergence_warning_count(folder),
         }
 
     frame = load_pilot_frame(full_settings["source_features"])
@@ -535,6 +548,9 @@ def run_outer_fold(
         "test_participant_key": test_participant, "run_signature": signature,
         "model_fit_count": model_fit_count, "checkpoint": marker,
         "scientific_validation": scientific,
+        "convergence_warning_count": sum(
+            int(row["convergence_warning_count"]) for row in inner_rows + model_metrics
+        ),
     }
 
 
@@ -566,16 +582,302 @@ def _finalizing_csv(frame: pd.DataFrame, output: str | Path) -> None:
     temporary = Path(str(path) + ".finalizing")
     path.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(temporary, index=False, lineterminator="\n", float_format="%.17g")
-    with temporary.open("rb") as stream:
+    # Windows requires a writable descriptor for fsync; the file contents stay unchanged.
+    with temporary.open("rb+") as stream:
         os.fsync(stream.fileno())
     os.replace(temporary, path)
 
 
-def finalize_full_loso(
+def _final_output_paths() -> dict[str, Path]:
+    return {
+        "inner": Path("outputs/metrics/full_loso_inner_results.csv"),
+        "selected": Path("outputs/metrics/full_loso_selected_candidates.csv"),
+        "participant": Path("outputs/metrics/full_loso_participant_metrics.csv"),
+        "recording": Path("outputs/metrics/full_loso_recording_metrics.csv"),
+        "summary": Path("outputs/metrics/full_loso_summary.json"),
+        "predictions": Path("outputs/predictions/full_loso_predictions.csv"),
+        "comparison_figure": Path("outputs/figures/full_loso_model_comparison.png"),
+        "variability_figure": Path("outputs/figures/full_loso_participant_variability.png"),
+    }
+
+
+def _metric_bundle(frame: pd.DataFrame) -> dict[str, Any]:
+    metrics = classification_metrics(
+        frame["y_true"].to_numpy(int),
+        frame["y_pred"].to_numpy(int),
+        frame["score"].to_numpy(float),
+    )
+    metrics["pr_auc"] = float(average_precision_score(frame["y_true"], frame["score"]))
+    return metrics
+
+
+def _participant_and_recording_frames(
+    predictions: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    participant_rows: list[dict[str, Any]] = []
+    participant_keys = [
+        "outer_fold", "participant_key", "experiment", "model_name",
+        "selected_candidate_id", "score_type",
+    ]
+    for key, group in predictions.groupby(participant_keys, sort=True, dropna=False):
+        metrics = _metric_bundle(group)
+        participant_rows.append({
+            **dict(zip(participant_keys, key, strict=True)),
+            "window_count": len(group),
+            "balanced_accuracy": metrics["balanced_accuracy"],
+            "roc_auc": metrics["roc_auc"],
+            "pr_auc": metrics["pr_auc"],
+            "macro_f1": metrics["macro_f1"],
+            "mcc": metrics["mcc"],
+            "confusion_matrix": metrics["confusion_matrix"],
+        })
+    participants = pd.DataFrame(participant_rows).sort_values(
+        ["outer_fold", "model_name"], kind="mergesort"
+    ).reset_index(drop=True)
+
+    recording_keys = participant_keys + ["recording_key"]
+    grouped = predictions.groupby(recording_keys, sort=True, dropna=False)
+    label_counts = grouped["y_true"].nunique()
+    if not (label_counts == 1).all():
+        raise RuntimeError("Final recording grubunda birden fazla gerçek etiket bulundu.")
+    recordings = grouped.agg(
+        y_true=("y_true", "first"), score=("score", "mean"),
+        window_count=("window_id", "size"),
+    ).reset_index()
+    recordings["decision_threshold"] = recordings["score_type"].map({
+        "probability": 0.5, "decision_function": 0.0,
+    })
+    if recordings["decision_threshold"].isna().any():
+        raise RuntimeError("Final recording score_type değeri geçersiz.")
+    recordings["y_pred"] = (
+        recordings["score"] >= recordings["decision_threshold"]
+    ).astype(np.int8)
+    recordings = recordings.sort_values(
+        ["outer_fold", "model_name", "recording_key"], kind="mergesort"
+    ).reset_index(drop=True)
+    return participants, recordings
+
+
+def _bootstrap_mean_ci(
+    values: np.ndarray, *, iterations: int, seed: int, confidence_level: float
+) -> tuple[float, float]:
+    vector = np.asarray(values, dtype=float)
+    if vector.shape != (58,) or not np.isfinite(vector).all():
+        raise RuntimeError("Participant bootstrap tam 58 sonlu değer gerektirir.")
+    rng = np.random.default_rng(seed)
+    indices = rng.integers(0, len(vector), size=(iterations, len(vector)))
+    means = vector[indices].mean(axis=1)
+    alpha = (1.0 - confidence_level) / 2.0
+    return float(np.quantile(means, alpha)), float(np.quantile(means, 1.0 - alpha))
+
+
+def _distribution(values: pd.Series) -> dict[str, float]:
+    array = values.to_numpy(float)
+    return {
+        "minimum": float(array.min()), "median": float(np.median(array)),
+        "maximum": float(array.max()), "mean": float(array.mean()),
+        "standard_deviation": float(array.std(ddof=0)),
+    }
+
+
+def _validate_combined_frames(
+    inner: pd.DataFrame,
+    selected: pd.DataFrame,
+    participants: pd.DataFrame,
+    recordings: pd.DataFrame,
+    predictions: pd.DataFrame,
+) -> None:
+    expected = {
+        "inner": 3_480, "selected": 174, "participants": 174,
+        "recordings": 1_764, "predictions": 243_456,
+    }
+    actual = {
+        "inner": len(inner), "selected": len(selected), "participants": len(participants),
+        "recordings": len(recordings), "predictions": len(predictions),
+    }
+    if actual != expected:
+        raise RuntimeError(f"Final LOSO satır sayımları uyuşmuyor: {actual}")
+    required_prediction_columns = {
+        "outer_fold", "participant_key", "experiment", "recording_key", "window_id",
+        "y_true", "model_name", "selected_candidate_id", "y_pred", "score", "score_type",
+    }
+    if set(predictions.columns) != required_prediction_columns:
+        raise RuntimeError("Final prediction sütun şeması geçersiz.")
+    if predictions["participant_key"].nunique() != 58:
+        raise RuntimeError("Final prediction 58 participant içermiyor.")
+    if predictions.duplicated(["model_name", "window_id"]).any():
+        raise RuntimeError("Final prediction model/window anahtarı duplicate.")
+    model_counts = predictions.groupby("model_name")["window_id"].agg(["size", "nunique"])
+    if set(model_counts.index) != set(MODEL_ORDER) or not (model_counts == 81_152).all().all():
+        raise RuntimeError("Her model tam 81.152 benzersiz outer-test penceresi içermelidir.")
+    if not np.isfinite(predictions["score"].to_numpy(float)).all():
+        raise RuntimeError("Final prediction skorlarında NaN/Inf bulundu.")
+    for model in ("logistic_regression", "random_forest"):
+        scores = predictions.loc[predictions["model_name"] == model, "score"].to_numpy(float)
+        if np.any((scores < 0) | (scores > 1)):
+            raise RuntimeError(f"{model} final olasılık skoru [0,1] dışında.")
+    expected_types = pd.Series(SCORE_TYPES, name="score_type")
+    actual_types = predictions.groupby("model_name")["score_type"].unique()
+    if any(actual_types[model].tolist() != [expected_types[model]] for model in MODEL_ORDER):
+        raise RuntimeError("Final prediction score_type kapsamı geçersiz.")
+    text_columns = predictions.select_dtypes(include=["object", "string"])
+    if text_columns.apply(lambda column: column.astype(str).str.contains(
+        r"(?:[A-Za-z]:[\\/]|/Users/|/home/)", regex=True
+    ).any()).any():
+        raise RuntimeError("Final prediction mutlak kullanıcı yolu içeriyor.")
+
+
+def _full_summary(
+    *,
+    inner: pd.DataFrame,
+    selected: pd.DataFrame,
+    participants: pd.DataFrame,
+    recordings: pd.DataFrame,
+    predictions: pd.DataFrame,
+    fold_metrics: pd.DataFrame,
+    full_settings: dict[str, Any],
+    nested_settings: dict[str, Any],
+    evaluation_settings: dict[str, Any],
+    fold_marker_hashes: dict[str, str],
+) -> dict[str, Any]:
+    model_summaries: dict[str, Any] = {}
+    for model_index, model in enumerate(MODEL_ORDER):
+        participant = participants.loc[participants["model_name"] == model].copy()
+        prediction = predictions.loc[predictions["model_name"] == model]
+        recording = recordings.loc[recordings["model_name"] == model]
+        ci_low, ci_high = _bootstrap_mean_ci(
+            participant["balanced_accuracy"].to_numpy(float),
+            iterations=int(evaluation_settings["bootstrap_iterations"]),
+            seed=int(evaluation_settings["bootstrap_seed"]) + model_index,
+            confidence_level=float(evaluation_settings["confidence_level"]),
+        )
+        experiment_rows = {}
+        for experiment, group in participant.groupby("experiment", sort=True):
+            experiment_rows[str(int(experiment))] = {
+                "participant_count": len(group),
+                "participant_macro_balanced_accuracy": float(group["balanced_accuracy"].mean()),
+            }
+        experiment_rows["difference_experiment3_minus_experiment2"] = float(
+            experiment_rows["3"]["participant_macro_balanced_accuracy"]
+            - experiment_rows["2"]["participant_macro_balanced_accuracy"]
+        )
+        frequencies = selected.loc[selected["model_name"] == model, "candidate_id"].value_counts()
+        inner_selected = selected.loc[selected["model_name"] == model,
+                                      "mean_participant_macro_balanced_accuracy"]
+        low = participant.nsmallest(5, "balanced_accuracy")
+        high = participant.nlargest(5, "balanced_accuracy")
+        model_summaries[model] = {
+            "participant_primary": {
+                "participant_count": len(participant),
+                "mean_balanced_accuracy": float(participant["balanced_accuracy"].mean()),
+                "standard_deviation": float(participant["balanced_accuracy"].std(ddof=0)),
+                "median_balanced_accuracy": float(participant["balanced_accuracy"].median()),
+                "bootstrap_iterations": int(evaluation_settings["bootstrap_iterations"]),
+                "bootstrap_confidence_level": float(evaluation_settings["confidence_level"]),
+                "bootstrap_ci_low": ci_low, "bootstrap_ci_high": ci_high,
+            },
+            "participant_macro_secondary": {
+                metric: float(participant[metric].mean())
+                for metric in ("roc_auc", "pr_auc", "macro_f1", "mcc")
+            },
+            "pooled_window": _metric_bundle(prediction),
+            "recording_level": _metric_bundle(recording),
+            "experiment_sensitivity": experiment_rows,
+            "candidate_frequencies": {
+                str(candidate): int(count) for candidate, count in frequencies.sort_index().items()
+            },
+            "candidate_stability_fraction": float(frequencies.max() / 58),
+            "inner_selected_score_distribution": _distribution(inner_selected),
+            "outer_participant_score_distribution": _distribution(
+                participant["balanced_accuracy"]
+            ),
+            "inner_minus_outer_mean_balanced_accuracy": float(
+                inner_selected.mean() - participant["balanced_accuracy"].mean()
+            ),
+            "lowest_participant_performance": [
+                {"participant_key": row.participant_key,
+                 "balanced_accuracy": float(row.balanced_accuracy)}
+                for row in low.itertuples()
+            ],
+            "highest_participant_performance": [
+                {"participant_key": row.participant_key,
+                 "balanced_accuracy": float(row.balanced_accuracy)}
+                for row in high.itertuples()
+            ],
+        }
+    inner_warning_count = int(inner["convergence_warning_count"].sum())
+    outer_warning_count = int(fold_metrics["convergence_warning_count"].sum())
+    return {
+        "completion_status": "COMPLETE",
+        "interpretation_label": "leakage_safe_uncalibrated_baseline_models",
+        "outer_fold_count": 58,
+        "run_signature": build_run_signature(full_settings, nested_settings),
+        "source_hashes": source_hashes(full_settings),
+        "row_counts": {
+            "inner": len(inner), "selected": len(selected),
+            "participant_metrics": len(participants),
+            "recording_metrics": len(recordings), "predictions": len(predictions),
+        },
+        "model_fit_counts": {
+            "inner": len(inner), "outer_refit": len(selected),
+            "total_protocol": len(inner) + len(selected),
+        },
+        "convergence_warning_counts": {
+            "inner": inner_warning_count, "outer": outer_warning_count,
+            "total": inner_warning_count + outer_warning_count,
+        },
+        "timing_seconds": {
+            "fit_total": float(inner["fit_seconds"].sum() + fold_metrics["fit_seconds"].sum()),
+            "prediction_total": float(
+                inner["prediction_seconds"].sum() + fold_metrics["prediction_seconds"].sum()
+            ),
+        },
+        "peak_rss_bytes": int(fold_metrics["peak_rss_bytes"].max()),
+        "total_oof_rows_across_checkpoints": 4_625_664,
+        "fold_marker_hashes": fold_marker_hashes,
+        "models": model_summaries,
+    }
+
+
+def verify_full_loso_complete(
     full_settings: dict[str, Any], nested_settings: dict[str, Any]
+) -> dict[str, Any] | None:
+    marker_path = Path("outputs/checkpoints/full_loso_complete.json")
+    if not marker_path.is_file():
+        return None
+    try:
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise CorruptCheckpointError(f"CORRUPT_CHECKPOINT full_loso_complete.json: {error}") from error
+    if marker.get("completion_status") != "COMPLETE" or marker.get("validated_fold_count") != 58:
+        raise CorruptCheckpointError("CORRUPT_CHECKPOINT: full LOSO completion marker geçersiz")
+    if marker.get("run_signature") != build_run_signature(full_settings, nested_settings):
+        raise CorruptCheckpointError("SIGNATURE_MISMATCH: full LOSO marker imzası uyuşmuyor")
+    if marker.get("source_hashes") != source_hashes(full_settings):
+        raise CorruptCheckpointError("CORRUPT_CHECKPOINT: full LOSO kaynak hash'i uyuşmuyor")
+    outputs = _final_output_paths()
+    for name, path in outputs.items():
+        if not path.is_file() or marker.get("combined_file_sha256", {}).get(name) != file_sha256(path):
+            raise CorruptCheckpointError(f"CORRUPT_CHECKPOINT: full LOSO final dosyası: {name}")
+    expected_rows = {
+        "inner": 3_480, "selected": 174, "participant": 174,
+        "recording": 1_764, "predictions": 243_456,
+    }
+    for name, count in expected_rows.items():
+        if csv_row_count(outputs[name]) != count:
+            raise CorruptCheckpointError(f"CORRUPT_CHECKPOINT: full LOSO satır sayısı: {name}")
+    return marker
+
+
+def finalize_full_loso(
+    full_settings: dict[str, Any], nested_settings: dict[str, Any],
+    evaluation_settings: dict[str, Any],
 ) -> dict[str, Any]:
     """Yalnızca 58 doğrulanmış checkpoint sonrası birleşik çıktıları atomik üretir."""
     markers = require_all_checkpoints(full_settings, nested_settings)
+    verified = verify_full_loso_complete(full_settings, nested_settings)
+    if verified is not None:
+        return {"status": "VERIFIED_COMPLETE", "completion_marker": verified}
     root = Path(full_settings["checkpoint_root"])
     inner_frames = []
     prediction_frames = []
@@ -593,66 +895,46 @@ def finalize_full_loso(
     predictions = pd.concat(prediction_frames, ignore_index=True)
     selected_frame = pd.DataFrame(selected_rows)
     metrics_frame = pd.DataFrame(metric_rows)
-    participant_columns = [
-        column for column in metrics_frame.columns
-        if column not in {"recording_balanced_accuracy", "recording_roc_auc", "recording_count"}
-    ]
-    recording_columns = [
-        "outer_fold", "test_participant_key", "model_name", "selected_candidate_id",
-        "recording_balanced_accuracy", "recording_roc_auc", "recording_count",
-    ]
-    outputs = {
-        "inner": Path("outputs/metrics/full_loso_inner_results.csv"),
-        "selected": Path("outputs/metrics/full_loso_selected_candidates.csv"),
-        "participant": Path("outputs/metrics/full_loso_participant_metrics.csv"),
-        "recording": Path("outputs/metrics/full_loso_recording_metrics.csv"),
-        "predictions": Path("outputs/predictions/full_loso_predictions.csv"),
-    }
+    participants, recordings = _participant_and_recording_frames(predictions)
+    _validate_combined_frames(inner, selected_frame, participants, recordings, predictions)
+    outputs = _final_output_paths()
     _finalizing_csv(inner, outputs["inner"])
     _finalizing_csv(selected_frame, outputs["selected"])
-    _finalizing_csv(metrics_frame[participant_columns], outputs["participant"])
-    _finalizing_csv(metrics_frame[recording_columns], outputs["recording"])
+    _finalizing_csv(participants, outputs["participant"])
+    _finalizing_csv(recordings, outputs["recording"])
     _finalizing_csv(predictions, outputs["predictions"])
-    summary = {
-        "completion_status": "COMPLETE", "outer_fold_count": 58,
-        "run_signature": build_run_signature(full_settings, nested_settings),
-        "source_hashes": source_hashes(full_settings),
-        "row_counts": {
-            "inner": len(inner), "selected": len(selected_frame),
-            "participant_metrics": len(metrics_frame),
-            "recording_metrics": len(metrics_frame), "predictions": len(predictions),
-        },
-        "fold_marker_hashes": {
-            f"fold_{fold:03d}": file_sha256(root / f"fold_{fold:03d}" / "complete.json")
-            for fold in range(58)
-        },
+    fold_marker_hashes = {
+        f"fold_{fold:03d}": file_sha256(root / f"fold_{fold:03d}" / "complete.json")
+        for fold in range(58)
     }
-    atomic_json("outputs/metrics/full_loso_summary.json", summary)
+    summary = _full_summary(
+        inner=inner, selected=selected_frame, participants=participants,
+        recordings=recordings, predictions=predictions, fold_metrics=metrics_frame,
+        full_settings=full_settings, nested_settings=nested_settings,
+        evaluation_settings=evaluation_settings, fold_marker_hashes=fold_marker_hashes,
+    )
+    atomic_json(outputs["summary"], summary)
 
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    for output, column, title in (
-        ("outputs/figures/full_loso_model_comparison.png", "window_balanced_accuracy", "Full LOSO model comparison"),
-        ("outputs/figures/full_loso_participant_variability.png", "window_balanced_accuracy", "Participant variability"),
+    for output, title in (
+        (outputs["comparison_figure"], "Full LOSO model comparison"),
+        (outputs["variability_figure"], "Participant performance variability"),
     ):
         figure, axis = plt.subplots(figsize=(8, 5))
-        metrics_frame.boxplot(column=column, by="model_name", ax=axis)
+        participants.boxplot(column="balanced_accuracy", by="model_name", ax=axis)
         axis.set_title(title)
         figure.suptitle("")
-        temporary = Path(output + ".finalizing")
-        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        temporary = Path(str(output) + ".finalizing")
+        output.parent.mkdir(parents=True, exist_ok=True)
         figure.savefig(temporary, format="png", dpi=160, bbox_inches="tight")
         plt.close(figure)
         os.replace(temporary, output)
     complete = {
         **summary,
-        "combined_file_sha256": {
-            str(path): file_sha256(path) for path in outputs.values()
-        } | {"outputs/metrics/full_loso_summary.json": file_sha256(
-            "outputs/metrics/full_loso_summary.json"
-        )},
+        "combined_file_sha256": {name: file_sha256(path) for name, path in outputs.items()},
         "validated_fold_count": len(markers),
     }
     atomic_json("outputs/checkpoints/full_loso_complete.json", complete)
-    return complete
+    return {"status": "COMPLETED", "completion_marker": complete}

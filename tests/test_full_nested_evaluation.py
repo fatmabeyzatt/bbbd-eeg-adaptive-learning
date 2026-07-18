@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import json
 from pathlib import Path
 import runpy
 from types import SimpleNamespace
@@ -13,14 +14,19 @@ import pytest
 
 from bbbd_eeg.config import load_config
 from bbbd_eeg.full_nested_evaluation import (
+    _bootstrap_mean_ci,
     _checkpoint_expected_counts,
+    _finalizing_csv,
+    _participant_and_recording_frames,
     _row_mapping_sha256,
     build_run_signature,
     require_all_checkpoints,
     run_outer_fold,
     source_hashes,
     validate_fold_checkpoint_against_sources,
+    verify_full_loso_complete,
 )
+from bbbd_eeg.evaluation_checkpoint import CorruptCheckpointError, file_sha256
 
 
 def _cli_symbols() -> dict[str, object]:
@@ -206,3 +212,99 @@ def test_finalization_requires_all_58_valid_checkpoints(tmp_path: Path) -> None:
     full["checkpoint_root"] = str(tmp_path / "checkpoints")
     with pytest.raises(RuntimeError, match="fold 0"):
         require_all_checkpoints(full, config["nested_benchmark"])
+
+
+def test_participant_and_recording_aggregation_preserves_score_semantics() -> None:
+    rows = []
+    candidate_ids = {
+        "logistic_regression": "LR01", "linear_svm": "SVM01", "random_forest": "RF02"
+    }
+    score_types = {
+        "logistic_regression": "probability", "linear_svm": "decision_function",
+        "random_forest": "probability",
+    }
+    for outer_fold, participant in enumerate(("exp2_sub-01", "exp3_sub-01")):
+        for model in candidate_ids:
+            for label, suffix in ((0, "att"), (1, "dist")):
+                score = (-0.4 if label == 0 else 0.4) if model == "linear_svm" else (
+                    0.2 if label == 0 else 0.8
+                )
+                rows.append({
+                    "outer_fold": outer_fold, "participant_key": participant,
+                    "experiment": outer_fold + 2,
+                    "recording_key": f"{participant}-{suffix}",
+                    "window_id": f"{participant}-{model}-{suffix}", "y_true": label,
+                    "model_name": model, "selected_candidate_id": candidate_ids[model],
+                    "y_pred": label, "score": score, "score_type": score_types[model],
+                })
+    participants, recordings = _participant_and_recording_frames(pd.DataFrame(rows))
+    assert len(participants) == 6
+    assert len(recordings) == 12
+    assert set(participants["balanced_accuracy"]) == {1.0}
+    assert set(recordings.loc[
+        recordings["model_name"] == "linear_svm", "decision_threshold"
+    ]) == {0.0}
+    assert set(recordings.loc[
+        recordings["model_name"] != "linear_svm", "decision_threshold"
+    ]) == {0.5}
+
+
+def test_participant_bootstrap_is_deterministic() -> None:
+    values = np.linspace(0.4, 0.9, 58)
+    first = _bootstrap_mean_ci(values, iterations=5_000, seed=42, confidence_level=0.95)
+    second = _bootstrap_mean_ci(values, iterations=5_000, seed=42, confidence_level=0.95)
+    assert first == second
+    assert first[0] < values.mean() < first[1]
+
+
+def test_finalizing_csv_promotes_atomically_on_windows(tmp_path: Path) -> None:
+    output = tmp_path / "result.csv"
+    _finalizing_csv(pd.DataFrame({"value": [1, 2]}), output)
+    assert pd.read_csv(output)["value"].tolist() == [1, 2]
+    assert not Path(str(output) + ".finalizing").exists()
+
+
+def test_valid_full_marker_is_verified_without_rewriting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    outputs = {
+        "inner": tmp_path / "inner.csv", "selected": tmp_path / "selected.csv",
+        "participant": tmp_path / "participant.csv", "recording": tmp_path / "recording.csv",
+        "summary": tmp_path / "summary.json", "predictions": tmp_path / "predictions.csv",
+        "comparison_figure": tmp_path / "comparison.png",
+        "variability_figure": tmp_path / "variability.png",
+    }
+    for name, path in outputs.items():
+        path.write_bytes(f"stable-{name}\n".encode())
+    marker = {
+        "completion_status": "COMPLETE", "validated_fold_count": 58,
+        "run_signature": "signature", "source_hashes": {"features": "f"},
+        "combined_file_sha256": {name: file_sha256(path) for name, path in outputs.items()},
+    }
+    marker_path = tmp_path / "outputs/checkpoints/full_loso_complete.json"
+    marker_path.parent.mkdir(parents=True)
+    marker_path.write_text(json.dumps(marker), encoding="utf-8")
+    monkeypatch.setattr(
+        "bbbd_eeg.full_nested_evaluation._final_output_paths", lambda: outputs
+    )
+    monkeypatch.setattr(
+        "bbbd_eeg.full_nested_evaluation.build_run_signature", lambda *args: "signature"
+    )
+    monkeypatch.setattr(
+        "bbbd_eeg.full_nested_evaluation.source_hashes", lambda *args: {"features": "f"}
+    )
+    expected = {
+        "inner.csv": 3_480, "selected.csv": 174, "participant.csv": 174,
+        "recording.csv": 1_764, "predictions.csv": 243_456,
+    }
+    monkeypatch.setattr(
+        "bbbd_eeg.full_nested_evaluation.csv_row_count",
+        lambda path: expected[Path(path).name],
+    )
+    before = {name: path.read_bytes() for name, path in outputs.items()}
+    assert verify_full_loso_complete({}, {}) == marker
+    assert {name: path.read_bytes() for name, path in outputs.items()} == before
+    outputs["predictions"].write_text("corrupt\n", encoding="utf-8")
+    with pytest.raises(CorruptCheckpointError, match="predictions"):
+        verify_full_loso_complete({}, {})

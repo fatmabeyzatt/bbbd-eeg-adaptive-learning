@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from time import perf_counter
 
 from bbbd_eeg.config import load_config
 from bbbd_eeg.evaluation_checkpoint import CorruptCheckpointError, SignatureMismatchError
@@ -55,6 +56,7 @@ def main() -> int:
         elif args.fold is not None:
             result = run_outer_fold(args.fold, full_settings, nested_settings)
         else:
+            full_started = perf_counter()
             plan = validate_execution_plan(full_settings, nested_settings)
             if not plan["sufficient_disk_for_all"]:
                 raise RuntimeError("FULL_LOSO_DISK_INSUFFICIENT: güvenli disk alanı yetersiz")
@@ -63,14 +65,38 @@ def main() -> int:
                 fold_result = run_outer_fold(fold, full_settings, nested_settings)
                 fold_results.append({
                     "outer_fold": fold,
+                    "completed_fold_count": fold + 1,
+                    "total_fold_count": 58,
+                    "test_participant_key": fold_result["test_participant_key"],
                     "status": fold_result["status"],
                     "model_fit_count": fold_result["model_fit_count"],
+                    "convergence_warning_count": fold_result["convergence_warning_count"],
+                    "elapsed_seconds": perf_counter() - full_started,
                 })
+                fold_results[-1]["estimated_remaining_seconds"] = (
+                    fold_results[-1]["elapsed_seconds"] / (fold + 1) * (57 - fold)
+                )
                 print(json.dumps(fold_results[-1], sort_keys=True), flush=True)
+            finalization = finalize_full_loso(
+                full_settings, nested_settings, config["evaluation_protocol"]
+            )
             result = {
                 "status": "FULL_LOSO_COMPLETE",
                 "fold_results": fold_results,
-                "finalization": finalize_full_loso(full_settings, nested_settings),
+                "completed_fold_count": sum(
+                    row["status"] == "COMPLETED" for row in fold_results
+                ),
+                "reused_fold_count": sum(
+                    row["status"] == "VERIFIED_EXISTS" for row in fold_results
+                ),
+                "total_model_fit_count": sum(
+                    row["model_fit_count"] for row in fold_results
+                ),
+                "total_convergence_warning_count": sum(
+                    row["convergence_warning_count"] for row in fold_results
+                ),
+                "elapsed_seconds": perf_counter() - full_started,
+                "finalization": finalization,
             }
     except (
         OSError, KeyError, TypeError, ValueError, RuntimeError,
