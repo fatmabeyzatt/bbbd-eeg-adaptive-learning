@@ -98,6 +98,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "model_pilot",
         "nested_benchmark",
         "full_loso",
+        "calibration_pilot",
         "decision_support",
     }
     missing = sorted(required.difference(config))
@@ -268,6 +269,41 @@ def validate_config(config: dict[str, Any]) -> None:
     }
     if full_loso != expected_full_loso:
         raise ValueError("Tam nested LOSO çalıştırıcı config'i sabit v1 protokolüyle uyuşmuyor.")
+
+    calibration = config["calibration_pilot"]
+    expected_calibration = {
+        "protocol_version": "group_disjoint_calibration_pilot_v1",
+        "source_features": "outputs/features/features.csv",
+        "source_features_sha256": "1176733660c797fa2ee601121779c5cc7af5f24c19320f9e6ef42662f5ce6f32",
+        "inner_manifest": "data/metadata/inner_group_folds.csv",
+        "inner_manifest_sha256": "bd93688d5ca80fa8202ea81c02e0a6dc692ed36bcefd31b61c51eb102c2aa2ee",
+        "full_loso_predictions": "outputs/predictions/full_loso_predictions.csv",
+        "full_loso_predictions_sha256": "2ac480c4bb4fd2062fdea5ca5de093fb02dd55a2b598ca74ac0b29ec5f353c88",
+        "full_loso_complete": "outputs/checkpoints/full_loso_complete.json",
+        "full_loso_complete_sha256": "c4a57b49b3a50c95526a8142e6a89b86dbe22329e5eb1433f1701a88a4ad9807",
+        "full_loso_run_signature": "30cd12dae6311edebd08d5c15b1743c47c014e9ea0843bb91534764312776cbd",
+        "full_loso_checkpoint_root": "outputs/checkpoints/full_loso",
+        "checkpoint_root": "outputs/checkpoints/calibration_pilot",
+        "pilot_outer_folds": [0, 30],
+        "inner_folds": 5,
+        "model_methods": {
+            "logistic_regression": ["IDENTITY", "SIGMOID", "ISOTONIC"],
+            "linear_svm": ["SIGMOID", "ISOTONIC"],
+            "random_forest": ["IDENTITY", "SIGMOID", "ISOTONIC"],
+        },
+        "primary_selection_metric": "participant_macro_brier",
+        "selection_tolerance": 1.0e-6,
+        "method_complexity": {"IDENTITY": 0, "SIGMOID": 1, "ISOTONIC": 2},
+        "metric_clipping_epsilon": 1.0e-6,
+        "ece_bins": 10,
+        "sample_weight_policy": "equal_participant_condition_total_mean_one",
+        "sigmoid": {
+            "C": 1.0, "solver": "lbfgs", "max_iter": 5000,
+            "class_weight": None, "random_state": 42,
+        },
+    }
+    if calibration != expected_calibration:
+        raise ValueError("Group-disjoint kalibrasyon pilotu sabit v1 ayarlarıyla uyuşmuyor.")
 
     exclusions = config["window_exclusions"]
     expected_exclusions = {

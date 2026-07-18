@@ -63,6 +63,14 @@
     dosyalarından sonra yazılır, bozuk veya imzası farklı checkpoint üzerine sessizce
     yazılmaz ve 58 geçerli fold tamamlanmadan birleşik sonuç oluşturulmaz. İlk güvenlik
     doğrulaması yalnızca fold 0'dır ve nihai performans sonucu sayılmaz.
+16. **Olasılık kalibrasyonu yalnız group-disjoint OOF skorlarından öğrenilecektir.**
+    Mühendislik pilotu outer fold 0 ve 30 ile sınırlıdır ve hiçbir base model yeniden
+    fit edilmez. Yöntem seçimi beş inner participant fold üzerinde cross-fitting ve
+    participant-macro Brier ile yapılır; outer test etiketi seçime ya da final
+    kalibratör fit'ine girmez. Linear SVM decision skoru olasılık kabul edilmez ve
+    `IDENTITY` adayı kullanmaz. Kalibrasyon fit ağırlıkları yalnız calibration-training
+    satırlarından participant×condition dengeli hesaplanır. Pilot sonuçları nihai
+    kalibrasyon başarısı veya ensemble kararı değildir.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.

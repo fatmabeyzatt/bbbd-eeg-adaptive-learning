@@ -54,6 +54,12 @@ def test_default_config_has_expected_core_values() -> None:
     assert config["full_loso"]["protocol_version"] == "full_nested_loso_v1"
     assert config["full_loso"]["outer_fold_count"] == 58
     assert config["full_loso"]["checkpoint_root"] == "outputs/checkpoints/full_loso"
+    calibration = config["calibration_pilot"]
+    assert calibration["pilot_outer_folds"] == [0, 30]
+    assert calibration["primary_selection_metric"] == "participant_macro_brier"
+    assert calibration["model_methods"]["linear_svm"] == ["SIGMOID", "ISOTONIC"]
+    assert calibration["metric_clipping_epsilon"] == 1.0e-6
+    assert calibration["ece_bins"] == 10
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {

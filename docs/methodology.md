@@ -237,6 +237,45 @@ dosyaları üzerinden atomik oluşturulur. Bu mühendislik aşamasında yalnızc
 performansı veya model üstünlüğü olarak yorumlanmaz. Kalibrasyon, voting, stacking,
 cross-experiment değerlendirmesi ve RBF-SVM bu fold doğrulamasına dahil değildir.
 
+### Group-disjoint olasılık kalibrasyonu mühendislik pilotu
+
+Kalibrasyon mekanizması yalnızca outer fold 0 ve 30 üzerinde, tam LOSO
+checkpoint'lerinde saklanan seçilmiş-aday inner OOF skorlarıyla sınanır. Hiçbir temel
+model yeniden fit edilmez. Her OOF skoru, ilgili katılımcının base-model training
+tarafında bulunmadığı inner validation fold'undan gelir; outer test katılımcısı OOF
+skorlarında yer almaz.
+
+Kalibrasyon yöntemi seçimi de participant-group ayrımını korur. Beş inner fold'un her
+biri sırayla calibration-validation olur; kalibratör diğer dört fold'un OOF skorlarıyla
+fit edilir. Her `participant_key × condition` grubunun toplam calibration-training
+ağırlığı eşitlenir ve ağırlık ortalaması bire normalize edilir. Validation veya outer
+test satırları sample-weight hesabına girmez. Yöntem yalnız bu cross-fitted inner
+tahminlerdeki participant-macro Brier skoruyla seçilir. `1e-6` toleranslı eşitlikte
+participant-macro log loss, participant Brier standart sapması, yöntem sadeliği
+(`IDENTITY`, `SIGMOID`, `ISOTONIC`) ve deterministik yöntem kimliği sırasıyla
+tie-break olarak kullanılır. Pooled-window Brier seçim metriği değildir.
+
+Logistic Regression ve Random Forest için `IDENTITY`, `SIGMOID` ve `ISOTONIC`;
+Linear SVM için yalnız `SIGMOID` ve `ISOTONIC` adaydır. SVM `decision_function`
+skoru olasılık sayılmaz. LR/RF sigmoid kalibrasyonu, yalnız sayısal güvenlik için
+`1e-6` ile kırpılmış ham olasılığın logit dönüşümünü; SVM sigmoid kalibrasyonu ham
+decision skorunu kullanır. Isotonic regression `out_of_bounds="clip"` ile uygulanır.
+ECE, `[0,1]` üzerinde 10 sabit eşit genişlikli binle hesaplanır. Kırpma epsilon'u
+yalnız logit ve log-loss sayısal güvenliğine aittir; bilimsel dışlama eşiği değildir.
+Isotonic dönüşüm monoton olmakla birlikte sıkı monoton değildir; farklı ham skorları
+aynı olasılık platosuna taşıyarak ranking bağları oluşturabilir. Bu nedenle ROC-AUC
+değişebilir. Yöntem seçimi discrimination/ROC-AUC'ye göre değil, önceden belirlenen
+participant-macro Brier skoruna göre yapılır.
+
+Seçilen yöntem, outer-training OOF skorlarının tamamında yeniden fit edilir ve outer
+test skoruna yalnız transform uygulanır. Outer test etiketi yöntem seçimine veya
+kalibratör parametrelerine girmez. Ham ve kalibre Brier/log loss/ECE değişimleri,
+discrimination ölçüleri ve recording düzeyi metrikler ayrı raporlanır. İki test
+katılımcılı bu çalışma yalnız mühendislik pilotudur; nihai kalibrasyon başarısı veya
+model üstünlüğü değildir. Kalibrasyon checkpoint'lerinde tüm kaynak hash'leri ve run
+signature doğrulanır, `complete.json` en son yazılır ve geçerli checkpoint yeniden
+fit etmeden `VERIFIED_EXISTS` üretir.
+
 Logistic Regression, SVM ve Random Forest temel modellerdir. Olasılıklar eğitim
 verisi içinde kalibre edildikten sonra Soft Voting değerlendirilir. Stacking,
 meta-model girdilerini yalnızca out-of-fold tahminlerden üretir. Model uyuşmazlığı
