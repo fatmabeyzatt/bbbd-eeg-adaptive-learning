@@ -394,16 +394,9 @@ def verify_calibration_checkpoint(
     return marker
 
 
-def run_calibration_fold(config: dict[str, Any], fold: int) -> dict[str, Any]:
+def compute_calibration_fold(config: dict[str, Any], fold: int) -> dict[str, Any]:
+    """Compute one fold without writing it, for pilot and full-run reuse."""
     settings = config["calibration_pilot"]
-    existing = verify_calibration_checkpoint(config, fold)
-    if existing is not None:
-        return {
-            "status": "VERIFIED_EXISTS", "outer_fold": fold,
-            "test_participant_key": existing["test_participant_key"],
-            "base_model_fit_count": 0, "calibrator_fit_count": 0,
-            "convergence_warning_count": 0, "marker": existing,
-        }
     development, oof, outer, source_hashes, test_participant = _load_verified_fold(
         config, fold
     )
@@ -516,6 +509,37 @@ def run_calibration_fold(config: dict[str, Any], fold: int) -> dict[str, Any]:
         raise RuntimeError("Calibration fold seçim sayımları beklenen kapsamda değil.")
     if len(prediction_rows) != len(outer):
         raise RuntimeError("Kalibre outer prediction sayısı kaynakla uyuşmuyor.")
+    return {
+        "outer_fold": fold,
+        "test_participant_key": test_participant,
+        "source_hashes": source_hashes,
+        "selection_rows": selection_rows,
+        "selected_rows": selected_rows,
+        "prediction_rows": prediction_rows,
+        "metric_rows": metric_rows,
+        "base_model_fit_count": 0,
+        "calibrator_fit_count": fit_count,
+        "convergence_warning_count": warning_count,
+    }
+
+
+def run_calibration_fold(config: dict[str, Any], fold: int) -> dict[str, Any]:
+    settings = config["calibration_pilot"]
+    existing = verify_calibration_checkpoint(config, fold)
+    if existing is not None:
+        return {
+            "status": "VERIFIED_EXISTS", "outer_fold": fold,
+            "test_participant_key": existing["test_participant_key"],
+            "base_model_fit_count": 0, "calibrator_fit_count": 0,
+            "convergence_warning_count": 0, "marker": existing,
+        }
+    payload = compute_calibration_fold(config, fold)
+    selection_rows = payload["selection_rows"]
+    selected_rows = payload["selected_rows"]
+    prediction_rows = payload["prediction_rows"]
+    metric_rows = payload["metric_rows"]
+    source_hashes = payload["source_hashes"]
+    test_participant = payload["test_participant_key"]
     root = _fold_output_root(settings, fold)
     root.mkdir(parents=True, exist_ok=True)
     atomic_csv(root / CALIBRATION_FOLD_FILES[0], selection_rows, list(SELECTION_COLUMNS))
@@ -544,8 +568,10 @@ def run_calibration_fold(config: dict[str, Any], fold: int) -> dict[str, Any]:
     return {
         "status": "COMPLETED", "outer_fold": fold,
         "test_participant_key": test_participant,
-        "base_model_fit_count": 0, "calibrator_fit_count": fit_count,
-        "convergence_warning_count": warning_count, "marker": marker,
+        "base_model_fit_count": 0,
+        "calibrator_fit_count": payload["calibrator_fit_count"],
+        "convergence_warning_count": payload["convergence_warning_count"],
+        "marker": marker,
     }
 
 
@@ -560,7 +586,13 @@ def _combined_paths() -> dict[str, Path]:
     }
 
 
-def _save_reliability_figure(predictions: pd.DataFrame, output: Path, bins: int) -> None:
+def save_reliability_figure(
+    predictions: pd.DataFrame,
+    output: Path,
+    bins: int,
+    *,
+    title: str = "Two-fold group-disjoint calibration engineering pilot",
+) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -582,7 +614,7 @@ def _save_reliability_figure(predictions: pd.DataFrame, output: Path, bins: int)
         axis.set_title(model_name)
         axis.set_xlabel("Calibrated probability")
     axes[0].set_ylabel("Observed positive fraction")
-    figure.suptitle("Two-fold group-disjoint calibration engineering pilot")
+    figure.suptitle(title)
     temporary = Path(str(output) + ".partial")
     output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(
@@ -651,7 +683,7 @@ def finalize_calibration_pilot(config: dict[str, Any]) -> dict[str, Any]:
     atomic_csv(paths["selected"], selected.to_dict("records"), list(SELECTED_COLUMNS))
     atomic_csv(paths["metrics"], metric_rows, list(METRIC_COLUMNS))
     atomic_csv(paths["predictions"], predictions.to_dict("records"), list(PREDICTION_COLUMNS))
-    _save_reliability_figure(predictions, paths["figure"], int(settings["ece_bins"]))
+    save_reliability_figure(predictions, paths["figure"], int(settings["ece_bins"]))
     summary = {
         "completion_status": "COMPLETE",
         "combined_schema_version": 1,

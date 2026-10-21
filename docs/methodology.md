@@ -276,6 +276,40 @@ model üstünlüğü değildir. Kalibrasyon checkpoint'lerinde tüm kaynak hash'
 signature doğrulanır, `complete.json` en son yazılır ve geçerli checkpoint yeniden
 fit etmeden `VERIFIED_EXISTS` üretir.
 
+### Tam 58-fold group-disjoint olasılık kalibrasyonu
+
+Pilotla doğrulanan protokol değiştirilmeden 58 outer LOSO fold'unun tamamına
+uygulanır. Tam çalışma feature matrisinden hiçbir LR, SVM veya RF modeli fit etmez;
+yalnız tam LOSO checkpoint'lerinde saklanan seçilmiş-aday inner OOF skorlarını ve
+outer-test skorlarını okur. Her fold/model için beş inner participant fold üzerinde
+aynı cross-fitting, participant-macro Brier seçimi ve önceden belirlenmiş tie-break
+kullanılır. Seçilen final kalibratör outer-training OOF skorlarının tamamında fit
+edilir; outer-test etiketi yöntem seçimine veya calibrator fit'ine girmez.
+
+Her fold dört bilimsel çıktıdan sonra `complete.json` marker'ını en son ve atomik
+olarak yazar. Kaynak LOSO marker/hash'leri, calibration config hash'i ve tam çalışma
+imzası her resume işleminde doğrulanır. Geçerli fold `VERIFIED_EXISTS`, 58 geçerli
+fold'dan sonra oluşturulan birleşik marker ise `VERIFIED_COMPLETE` döndürür. Fold 0
+ve 30'un yöntem seçimi, seçim metrikleri, kalibre tahminleri ve metrikleri pilot
+çıktılarıyla birebir doğrulanır; run kapsamına özgü marker alanları bu karşılaştırmaya
+dahil edilmez.
+
+Tam çalışmada 58 × 40 = 2.320 seçim satırı, 58 × 3 = 174 seçili yöntem ve kaynak
+LOSO ile aynı 243.456 model/pencere tahmini oluşmuştur. Base-model fit sayısı sıfırdır.
+Cross-fitting 58 × 30 = 1.740 calibrator fit gerektirmiş; 174 seçimin tamamı
+non-IDENTITY olduğu için toplam fit sayısı 1.914 olmuştur. Convergence warning,
+participant kesişimi, eksik/duplicate tahmin anahtarı, NaN/Inf ve olasılık aralığı
+ihlali bulunmamıştır.
+
+Kalibrasyon participant-macro düzeyde LR için Brier/log-loss/ECE'yi sırasıyla
+yaklaşık 0,00098 / 0,00444 / 0,01503; RF için yaklaşık 0,00344 / 0,01054 / 0,02083
+azaltmıştır. LR balanced accuracy yaklaşık 0,00124 artarken ROC-AUC yaklaşık 0,00622
+azalmış; RF balanced accuracy değişimi yaklaşık +0,00003 ve ROC-AUC değişimi yaklaşık
+-0,00063 olmuştur. SVM ham decision score bir olasılık olmadığı için ham Brier,
+log-loss veya ECE farkı üretilmez; kalibrasyon sonrası balanced accuracy yaklaşık
+0,00127 ve ROC-AUC yaklaşık 0,00542 azalmıştır. Bu sonuçlar calibration etkisini
+discrimination etkisinden ayrı raporlar ve ensemble başarısı olarak yorumlanmaz.
+
 Logistic Regression, SVM ve Random Forest temel modellerdir. Olasılıklar eğitim
 verisi içinde kalibre edildikten sonra Soft Voting değerlendirilir. Stacking,
 meta-model girdilerini yalnızca out-of-fold tahminlerden üretir. Model uyuşmazlığı

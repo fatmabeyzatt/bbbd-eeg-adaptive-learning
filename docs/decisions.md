@@ -71,6 +71,13 @@
     `IDENTITY` adayı kullanmaz. Kalibrasyon fit ağırlıkları yalnız calibration-training
     satırlarından participant×condition dengeli hesaplanır. Pilot sonuçları nihai
     kalibrasyon başarısı veya ensemble kararı değildir.
+17. **Tam kalibrasyon, temel modeller yeniden fit edilmeden 58 LOSO fold'una
+    uygulanacaktır.** Pilotla sabitlenen adaylar, participant-macro Brier seçimi ve
+    tie-break sırası değiştirilmeyecektir. Her fold atomik marker-last checkpoint ile
+    saklanacak; birleşik çıktı yalnız 58 geçerli fold sonrasında oluşturulacaktır.
+    Ham SVM decision skoru için proper-score farkı hesaplanmayacak, kalibrasyon ve
+    discrimination etkileri ayrı raporlanacaktır. Tam kalibrasyon sonuçları ensemble
+    başarısı sayılmayacaktır.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
