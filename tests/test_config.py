@@ -60,6 +60,14 @@ def test_default_config_has_expected_core_values() -> None:
     assert calibration["model_methods"]["linear_svm"] == ["SIGMOID", "ISOTONIC"]
     assert calibration["metric_clipping_epsilon"] == 1.0e-6
     assert calibration["ece_bins"] == 10
+    soft_voting = config["soft_voting_pilot"]
+    assert soft_voting["pilot_outer_folds"] == [0, 30]
+    assert soft_voting["weight_grid_denominator"] == 10
+    assert soft_voting["include_exact_uniform"] is True
+    assert soft_voting["primary_selection_metric"] == "participant_macro_brier"
+    assert soft_voting["full_calibration_run_signature"] == (
+        "c6678e5b6ab78dd8e45126d2a4479e8b295603c6f56dc43e53453977e7cc6422"
+    )
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {

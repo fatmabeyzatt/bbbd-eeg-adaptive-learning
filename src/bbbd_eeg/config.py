@@ -305,6 +305,43 @@ def validate_config(config: dict[str, Any]) -> None:
     if calibration != expected_calibration:
         raise ValueError("Group-disjoint kalibrasyon pilotu sabit v1 ayarlarıyla uyuşmuyor.")
 
+    soft_voting = config["soft_voting_pilot"]
+    expected_soft_voting = {
+        "protocol_version": "group_disjoint_soft_voting_pilot_v1",
+        "pilot_outer_folds": [0, 30],
+        "inner_folds": 5,
+        "model_order": ["logistic_regression", "linear_svm", "random_forest"],
+        "weight_grid_denominator": 10,
+        "include_exact_uniform": True,
+        "primary_selection_metric": "participant_macro_brier",
+        "selection_tolerance": 1.0e-6,
+        "metric_clipping_epsilon": 1.0e-6,
+        "ece_bins": 10,
+        "base_loso_run_signature": "30cd12dae6311edebd08d5c15b1743c47c014e9ea0843bb91534764312776cbd",
+        "calibration_run_signature": "bbc375275a8f0d31bf41b57e3fde19ea53a6e07b0c438a494cefb7828a8b4946",
+        "calibration_config_sha256": "11ed67b02836aaea32d99b684104f10fca83a088257c54fd22384ac63c7a7b88",
+        "full_calibration_run_signature": "c6678e5b6ab78dd8e45126d2a4479e8b295603c6f56dc43e53453977e7cc6422",
+        "inner_manifest": "data/metadata/inner_group_folds.csv",
+        "inner_manifest_sha256": "bd93688d5ca80fa8202ea81c02e0a6dc692ed36bcefd31b61c51eb102c2aa2ee",
+        "full_loso_predictions": "outputs/predictions/full_loso_predictions.csv",
+        "full_loso_predictions_sha256": "2ac480c4bb4fd2062fdea5ca5de093fb02dd55a2b598ca74ac0b29ec5f353c88",
+        "full_loso_complete": "outputs/checkpoints/full_loso_complete.json",
+        "full_loso_complete_sha256": "c4a57b49b3a50c95526a8142e6a89b86dbe22329e5eb1433f1701a88a4ad9807",
+        "full_loso_checkpoint_root": "outputs/checkpoints/full_loso",
+        "full_calibration_selected_methods": "outputs/metrics/full_calibration_selected_methods.csv",
+        "full_calibration_selected_methods_sha256": "1e435f18c812b7d925c5253d943dd4267d709fca66097120f03b83dbcf0b8dc9",
+        "full_calibration_predictions": "outputs/predictions/full_calibration_predictions.csv",
+        "full_calibration_predictions_sha256": "a1b5db2ace784f7db8a8e635fd3fb014256f994466286ae4102d86c3190eaebc",
+        "full_calibration_summary": "outputs/metrics/full_calibration_summary.json",
+        "full_calibration_summary_sha256": "37df13e7927dca614326585b48077e8983a1b7871d5bd931e0c4b05cf53f4f25",
+        "full_calibration_complete": "outputs/checkpoints/full_calibration_complete.json",
+        "full_calibration_complete_sha256": "edbfb77534d0cd2a6cecfb1dc9651c59770e5c4fa881cdaaf213a0c81c2c7860",
+        "full_calibration_checkpoint_root": "outputs/checkpoints/full_calibration",
+        "checkpoint_root": "outputs/checkpoints/soft_voting_pilot",
+    }
+    if soft_voting != expected_soft_voting:
+        raise ValueError("Soft-voting pilot config'i sabit v1 protokolüyle uyuşmuyor.")
+
     exclusions = config["window_exclusions"]
     expected_exclusions = {
         "enabled": True,

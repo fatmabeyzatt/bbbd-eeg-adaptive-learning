@@ -310,6 +310,42 @@ log-loss veya ECE farkı üretilmez; kalibrasyon sonrası balanced accuracy yakl
 0,00127 ve ROC-AUC yaklaşık 0,00542 azalmıştır. Bu sonuçlar calibration etkisini
 discrimination etkisinden ayrı raporlar ve ensemble başarısı olarak yorumlanmaz.
 
+### Group-disjoint soft-voting mühendislik pilotu
+
+Soft-voting pilotu yalnız outer fold 0 (`exp2_sub-01`) ve fold 30
+(`exp3_sub-01`) üzerinde yürütülür. Feature matrisi veya base-model eğitim hattı
+kullanılmaz. Her modelin tam LOSO checkpoint'inde saklanan seçilmiş-aday inner OOF
+skoru, full-calibration aşamasında önceden seçilmiş yöntemle kalibre edilir. Her inner
+validation participant grubu için kalibratör diğer dört participant fold'unda fit
+edilir; participant×condition dengeli ağırlıklar yalnız bu calibration-training
+satırlarından hesaplanır. Beş validation çıktısı birleştirildiğinde her inner OOF
+satırı için group-disjoint, cross-fitted LR/SVM/RF olasılıkları elde edilir. Final
+kalibratörün tüm OOF üzerinde ürettiği in-sample olasılıklar ağırlık seçimine girmez.
+
+Aday uzayı, negatif olmayan ve toplamı bir olan 0,1 adımlı 66 deterministik integer
+simplex noktası ile grid'de bulunmayan exact uniform `(1/3, 1/3, 1/3)` adayından
+oluşur. Tek-model köşeleri korunur. Ana seçim metriği participant-macro Brier'dır.
+`1e-6` toleranslı eşitlikte sırasıyla participant-macro log loss, participant Brier
+standart sapması, participant-macro ECE, uniform ağırlığa Öklid uzaklığı ve
+deterministik `weight_id` kullanılır. Pooled Brier ve outer-test ölçümleri seçim veya
+tie-break girdisi değildir.
+
+Seçim tamamlandıktan sonra ağırlıklar, full-calibration çıktısındaki mevcut outer-test
+olasılıklarına uygulanır; hiçbir base model, final kalibratör, ensemble modeli veya
+meta-model fit edilmez. Outer etiket yalnız betimleyici son değerlendirmede kullanılır.
+Seçilen soft voting; exact uniform ve üç kalibre temel modelle Brier, log loss, ECE,
+ROC-AUC, balanced accuracy, macro-F1, MCC ve recording düzeyi metriklerle ayrı ayrı
+karşılaştırılır. Outer-test Brier'a göre bildirilen “en iyi tek model” yalnız betimleyici
+oracle karşılaştırmasıdır ve ağırlık seçimini etkilemez.
+
+Pilot 67 aday/fold, toplam 134 seçim satırı ve 2.444 outer tahmin üretir. Fold 0'da
+`(LR=0,8, SVM=0,0, RF=0,2)`, fold 30'da `(LR=0,7, SVM=0,1, RF=0,2)` seçilmiştir;
+ikisi de birden fazla pozitif ağırlık içerir. İlk çalışma 30 calibration cross-fit,
+sıfır base-model fit ve sıfır ensemble/meta-model fit içerir. İki test katılımcısı
+nihai ensemble başarısı veya genellenebilir performans iddiası için yeterli değildir.
+Her fold marker-last atomik checkpoint ile saklanır; geçerli checkpoint ikinci
+çalıştırmada `VERIFIED_EXISTS`, birleşik çıktı `VERIFIED_COMPLETE` döndürür.
+
 Logistic Regression, SVM ve Random Forest temel modellerdir. Olasılıklar eğitim
 verisi içinde kalibre edildikten sonra Soft Voting değerlendirilir. Stacking,
 meta-model girdilerini yalnızca out-of-fold tahminlerden üretir. Model uyuşmazlığı

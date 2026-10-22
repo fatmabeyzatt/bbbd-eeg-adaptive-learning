@@ -78,6 +78,14 @@
     Ham SVM decision skoru için proper-score farkı hesaplanmayacak, kalibrasyon ve
     discrimination etkileri ayrı raporlanacaktır. Tam kalibrasyon sonuçları ensemble
     başarısı sayılmayacaktır.
+18. **Soft-voting ağırlıkları yalnız group-disjoint, cross-fitted inner OOF
+    olasılıklarından seçilecektir.** Aday uzayı, 0,1 adımlı 66 simplex noktası ile
+    exact uniform `(1/3, 1/3, 1/3)` adayından oluşur ve outer sonuçlara bakılarak
+    değiştirilmez. Ana seçim metriği participant-macro Brier'dır; pooled Brier seçim
+    metriği değildir. Seçilen ağırlıklar mevcut kalibre outer-test olasılıklarına
+    yalnız transform olarak uygulanır; base model, final kalibratör veya meta-model
+    fit edilmez. Fold 0/30 sonuçları yalnız mühendislik pilotudur ve nihai ensemble
+    başarısı sayılmaz.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
