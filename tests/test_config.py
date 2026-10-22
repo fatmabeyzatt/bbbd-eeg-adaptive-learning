@@ -78,6 +78,13 @@ def test_default_config_has_expected_core_values() -> None:
     assert audit["primary_model"] == "calibrated_logistic_regression"
     assert audit["positive_class"] == "distracted_dual_task"
     assert audit["classification_threshold"] == 0.5
+
+    temporal = config["temporal_pilot"]
+    assert temporal["pilot_outer_folds"] == [0, 30]
+    assert temporal["ewma_alphas"] == [0.20, 0.35, 0.50]
+    assert temporal["distraction_thresholds"] == [0.55, 0.60, 0.65, 0.70]
+    assert temporal["required_consecutive_windows"] == [3, 5, 8]
+    assert temporal["uncertainty_policies"] == ["NONE", "SUPPRESS_ON_VOTE_DISAGREEMENT"]
     assert len(audit["uncertainty_signals"]) == 4
     assert audit["coverage_levels"] == [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     assert config["decision_support"]["thresholds_provisional"] is True

@@ -383,6 +383,41 @@ def validate_config(config: dict[str, Any]) -> None:
     ):
         raise ValueError("Uncertainty audit sabit betimleyici v1 protokolüyle uyuşmuyor.")
 
+    temporal = config["temporal_pilot"]
+    temporal_expected = {
+        "protocol_version": "group_disjoint_temporal_attention_pilot_v1",
+        "state_transition_schema_version": 1,
+        "primary_probability": "calibrated_logistic_regression",
+        "positive_class": "distracted_dual_task",
+        "pilot_outer_folds": [0, 30],
+        "sampling_rate": 128,
+        "ewma_alphas": [0.20, 0.35, 0.50],
+        "distraction_thresholds": [0.55, 0.60, 0.65, 0.70],
+        "required_consecutive_windows": [3, 5, 8],
+        "uncertainty_policies": ["NONE", "SUPPRESS_ON_VOTE_DISAGREEMENT"],
+        "recovery_threshold": 0.45,
+        "required_recovery_windows": 3,
+        "selection_tolerance": 1.0e-6,
+        "base_loso_run_signature": "30cd12dae6311edebd08d5c15b1743c47c014e9ea0843bb91534764312776cbd",
+        "full_calibration_run_signature": "c6678e5b6ab78dd8e45126d2a4479e8b295603c6f56dc43e53453977e7cc6422",
+        "uncertainty_audit_run_signature": "82b3b7b2589a6b8c41a7ffd2acacb834c8d78c9fd129be63c468e3a448ae24c1",
+        "inner_manifest": "data/metadata/inner_group_folds.csv",
+        "inner_manifest_sha256": "bd93688d5ca80fa8202ea81c02e0a6dc692ed36bcefd31b61c51eb102c2aa2ee",
+        "full_loso_checkpoint_root": "outputs/checkpoints/full_loso",
+        "full_calibration_checkpoint_root": "outputs/checkpoints/full_calibration",
+        "full_calibration_complete": "outputs/checkpoints/full_calibration_complete.json",
+        "full_calibration_complete_sha256": "edbfb77534d0cd2a6cecfb1dc9651c59770e5c4fa881cdaaf213a0c81c2c7860",
+        "uncertainty_predictions": "outputs/predictions/uncertainty_audit_predictions.csv",
+        "uncertainty_predictions_sha256": "6d65d7e9b189842d2e9536a84442b5b48fbfd9bb960de6404ca01e1c8ebda338",
+        "uncertainty_summary": "outputs/metrics/uncertainty_audit_summary.json",
+        "uncertainty_summary_sha256": "0bd8c59ca5a2f620bb160c875f4f64202f3787dd75937575a893c716bd0c71ad",
+        "uncertainty_complete": "outputs/checkpoints/uncertainty_audit_complete.json",
+        "uncertainty_complete_sha256": "c05951265e3cec3bae14e4cba508a6ff1240db34c02e5d9ee2aa2cd4fa044641",
+        "checkpoint_root": "outputs/checkpoints/temporal_pilot",
+    }
+    if temporal != temporal_expected:
+        raise ValueError("Temporal pilot config'i sabit group-disjoint v1 protokolüyle uyuşmuyor.")
+
     exclusions = config["window_exclusions"]
     expected_exclusions = {
         "enabled": True,

@@ -477,3 +477,42 @@ Model çıktısı doğrudan pedagojik hüküm değildir. Ayrı katman, mevcut di
 eğilimine göre mola, içeriği bölme veya etkileşim ekleme gibi sunum stratejileri
 önerir. Eşikler henüz bilimsel olarak belirlenmemiştir; katılımcıdan bağımsız
 doğrulama ve uzman değerlendirmesi tamamlanmadan nihai kabul edilmez.
+
+## Group-disjoint temporal attention-state engineering pilot
+
+The temporal pilot uses calibrated Logistic Regression as the sole primary distraction
+probability. Calibrated Linear SVM and Random Forest probabilities are used only to mark
+vote disagreement; they never replace the LR decision by majority vote. The uncertainty
+audit is provenance for this guardrail and is not a source of post-hoc thresholds.
+
+For outer folds 0 and 30, selected raw inner OOF scores are aligned to canonical window
+metadata and recalibrated by five-way participant-disjoint cross-fitting with the already
+selected calibration methods. The 72 fixed temporal candidates are selected only from
+these inner sequences using participant-macro recording balanced accuracy and the
+preregistered tie-break. Outer participant labels are used only after selection for
+descriptive evaluation. No base model, final calibrator, temporal model, or meta-model is
+fit in this pilot.
+
+Each `recording_key` is an independent sequence. EWMA and all state counters reset at a
+recording boundary or a validated whole-stride discontinuity. Duplicate timestamps,
+backward time, and non-canonical gaps are errors. The stride is inferred and checked from
+the stored temporal metadata, not hard-coded. The verified metadata describes 128 Hz
+sampling, 512-sample (4-second) windows, a 256-sample (2-second) stride, and therefore
+50% overlap; no one-second stride assumption is used. Detection latency is the first
+`SUSTAINED_DISTRACTION` trigger window's `start_seconds` minus the recording's first
+window `start_seconds`. Attentive and distracted recordings are never concatenated.
+
+Attention state (`NORMAL`, `WATCH`, `SUSTAINED_DISTRACTION`, `RECOVERY`) and confidence
+state (`CONFIDENT`, `UNCERTAIN`) are separate axes. Under
+`SUPPRESS_ON_VOTE_DISAGREEMENT`, an uncertain window resets pre-alert evidence but cannot
+by itself close an active alert or advance recovery. Fixed recovery hysteresis is 0.45 for
+three consecutive confident windows; it is not optimized in this pilot.
+
+BBBD condition is constant throughout a recording. Therefore recording alert, burden,
+and first-alert latency measure behavior against a recording-level label; they do not
+validate detection of a real within-recording attention transition. Results from only
+`exp2_sub-01` and `exp3_sub-01` are an engineering pilot, not final real-time performance.
+Fold 0's recording BA of 0.90 is not treated as generalizable evidence. Fold 30 has a
+systematic false-alert problem (false-alert rate 1.00 and recording BA 0.50). Neither fold
+selected disagreement suppression, and no threshold, persistence, or policy is changed
+post hoc in response to these two outer participants.

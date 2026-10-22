@@ -119,3 +119,20 @@ işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
     Audit nedensel veya bağımsız doğrulama değildir ve outer sonuçları gelecekteki
     nested değerlendirmede tuning verisi olarak kullanılmayacaktır. Disagreement,
     LR kararını çoğunluk oyuyla otomatik değiştirmek için yeterli sayılmaz.
+
+## Temporal attention-state pilot policy
+
+- Primary probability is calibrated Logistic Regression; calibrated SVM/RF provide only
+  disagreement/confidence signals and cannot override LR by majority vote.
+- The fixed grid contains 72 candidates: alpha 0.20/0.35/0.50, threshold
+  0.55/0.60/0.65/0.70, persistence 3/5/8, and either no suppression or suppression on
+  vote disagreement. Recovery remains fixed at probability 0.45 for three windows.
+- Candidate selection is confined to participant-disjoint cross-fitted inner OOF
+  sequences. Outer labels, uncertainty-audit coverage curves, and outer metrics cannot
+  select temporal thresholds or policies.
+- State is recording-local and resets at recording boundaries and validated sequence
+  discontinuities. BBBD's recording-constant labels mean this stage is an engineering
+  check rather than evidence of real attention-transition detection.
+- Both pilot folds selected policy `NONE`. Fold 0's isolated 0.90 recording BA is not a
+  generalization claim, while Fold 30's 1.00 false-alert rate is recorded as a systematic
+  failure for that participant; neither result is used for post-hoc policy changes.
