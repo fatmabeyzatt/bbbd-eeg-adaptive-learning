@@ -96,3 +96,16 @@
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
+
+20. **Soft-voting üstünlüğü participant-paired bootstrap ile sınanacaktır.** Ana kaynak,
+    hash ve marker'ları doğrulanmış 58 fold checkpoint'inin beş yöntemli metrik
+    kayıtlarıdır; 58 satırlık selected-only birleşik CSV yalnız çapraz kontroldür.
+    Önceden sabit ana karşılaştırma overall selected soft voting eksi calibrated LR
+    Brier farkıdır. 20.000 experiment-stratified participant bootstrap sonucunda yüzde
+    95 aralık sıfırı içerdiği için güvenilir üstünlük ilan edilmez. Deney heterojenliği,
+    exact uniform ve diğer temel model karşılaştırmaları keşifsel/ikincil kalır;
+    sonuçlar ağırlık, eşik veya model seçimini değiştirmez.
+    Katılımcı düzeyindeki 35/23 yön sayımı üstünlük kanıtı değildir; post-hoc pratik
+    önem eşiği tanımlanmaz. RF karşılaştırması ikincil kalır. Calibrated LR'nin
+    sadelik ve ayrım performansı nedeniyle ana uygulama adayı olması, bootstrap
+    sonucundan ayrı bir mühendislik kararıdır ve istatistiksel üstünlük iddiası değildir.

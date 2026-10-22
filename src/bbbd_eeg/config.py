@@ -342,6 +342,30 @@ def validate_config(config: dict[str, Any]) -> None:
     if soft_voting != expected_soft_voting:
         raise ValueError("Soft-voting pilot config'i sabit v1 protokolüyle uyuşmuyor.")
 
+    bootstrap = config["soft_voting_bootstrap"]
+    expected_bootstrap = {
+        "protocol_version": "paired_participant_soft_voting_bootstrap_v1",
+        "analysis_schema_version": 1,
+        "source_mode": "VERIFIED_FOLD_CHECKPOINT_METRICS",
+        "full_soft_voting_checkpoint_root": "outputs/checkpoints/full_soft_voting",
+        "full_soft_voting_complete": "outputs/checkpoints/full_soft_voting_complete.json",
+        "full_soft_voting_complete_sha256": "037dcca7a16932f768772c7f5f71e8c44cbf91c4b56933a1bdfc0a521e171f49",
+        "full_soft_voting_run_signature": "e92991a81e5de3424e34a8345e12fc3d28b30dc159f9698c6c62354cb9edaf9a",
+        "fold_marker_map_sha256": "3447587ac5afce348cf8ea54ec7d575f85ce06e654a7200e3eb0f92cb0167537",
+        "selected_metrics_crosscheck": "outputs/metrics/full_soft_voting_metrics.csv",
+        "selected_metrics_crosscheck_sha256": "4dd55808a895eeae3a33618b11c415bb356405a3da0e307d76f133d94569401b",
+        "full_soft_voting_summary": "outputs/metrics/full_soft_voting_summary.json",
+        "full_soft_voting_summary_sha256": "40d7bd30ef4d374be819a9d10eb215634b7519ece70e5f4cf3b03f86043325bc",
+        "bootstrap_resamples": 20_000,
+        "confidence_level": 0.95,
+        "seed": 20_261_022,
+        "ci_method": "percentile",
+        "tie_tolerance": 1.0e-12,
+        "float_validation_tolerance": 1.0e-14,
+    }
+    if bootstrap != expected_bootstrap:
+        raise ValueError("Soft-voting bootstrap config'i sabit v1 protokolüyle uyuşmuyor.")
+
     exclusions = config["window_exclusions"]
     expected_exclusions = {
         "enabled": True,

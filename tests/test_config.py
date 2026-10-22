@@ -68,6 +68,12 @@ def test_default_config_has_expected_core_values() -> None:
     assert soft_voting["full_calibration_run_signature"] == (
         "c6678e5b6ab78dd8e45126d2a4479e8b295603c6f56dc43e53453977e7cc6422"
     )
+    bootstrap = config["soft_voting_bootstrap"]
+    assert bootstrap["source_mode"] == "VERIFIED_FOLD_CHECKPOINT_METRICS"
+    assert bootstrap["bootstrap_resamples"] == 20_000
+    assert bootstrap["seed"] == 20_261_022
+    assert bootstrap["confidence_level"] == 0.95
+    assert bootstrap["ci_method"] == "percentile"
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {

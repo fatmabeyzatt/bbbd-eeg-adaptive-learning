@@ -390,6 +390,55 @@ oy/tahmin dağılımından, belirsizlik kalibre olasılıklardan hesaplanacaktı
 Zamansal yumuşatma yalnızca ardışık tahminlere uygulanacak; kısa dalgalanmalar ile
 kalıcı dikkat düşüşleri ayrıştırılacaktır.
 
+### Participant-paired soft-voting belirsizlik analizi
+
+Belirsizlik analizi, birleşik 58 satırlık selected-only metrik dosyasını beş yöntemli
+bir kaynak gibi yorumlamaz. Bunun yerine 58 tamamlanmış full-soft-voting fold
+checkpoint'indeki `ensemble_metrics.json` dosyalarını marker ve SHA-256 zinciriyle
+doğrular; gerçek dosya adlarını açık, testli bir canonical yöntem eşlemesine dönüştürür.
+Her participant için selected soft voting, exact uniform, calibrated LR, calibrated
+Linear SVM ve calibrated RF olmak üzere tam beş out-of-sample sonuç vardır. Böylece
+analiz birimi pencere veya pooled tahmin değil, her outer fold'un test
+`participant_key` değeridir. 58 satırlık mevcut metrik CSV yalnız selected satırların
+bilimsel alanlarını çapraz doğrulamak için kullanılır ve değiştirilmez.
+
+Beş önceden belirlenmiş karşılaştırma, 12 metrik ve overall/Experiment 2/Experiment 3
+kapsamları için toplam 180 sonuç üretilir. Overall bootstrap her tekrarda Experiment
+2'nin 30 ve Experiment 3'ün 28 participant'ını kendi tabakası içinde replacement ile
+örnekler; deney analizleri kendi participant'ları içinde örneklenir. 20.000 tekrar,
+NumPy `PCG64`, seed `20261022` ve yüzde 95 percentile güven aralığı kullanılır. Fark
+daima candidate eksi reference olarak saklanır; Brier, log-loss ve ECE ailesinde daha
+düşük değer iyi olduğundan yorum yönü ters çevrilir. Ana ve çokluk düzeltmesi
+uygulanmayan tek önceden sabit test overall selected soft voting eksi calibrated LR
+Brier farkıdır. Diğer 179 sonuç keşifsel/ikincildir.
+
+Ana Brier farkı `-0,00008639`, yüzde 95 güven aralığı `[-0,00087827; 0,00075576]`
+olmuştur. Aralık sıfırı içerdiği için selected soft voting'in calibrated LR'ye karşı
+güvenilir Brier üstünlüğü gösterilmemiştir. Participant düzeyinde 35 fark selected,
+23 fark LR lehinedir ve tie yoktur. Experiment 3 eksi Experiment 2 heterojenlik
+farkı `-0,00065705`, güven aralığı `[-0,00228845; 0,00103272]` olduğundan deneyler
+arası fark da desteklenmemiştir. Exact uniform eksi LR ana olmayan Brier farkı
+`-0,00036567` ve selected eksi exact uniform farkı `+0,00027928` olup iki güven
+aralığı da sıfırı içerir. Bu sonuçlar yeni ağırlık, eşik veya model seçmek için
+kullanılmaz.
+
+Katılımcıların 35'inde selected, 23'ünde LR yönündeki fark tek başına üstünlük kanıtı
+değildir; ana karar önceden belirlenmiş bootstrap güven aralığına dayanır. Exact
+uniform'ın LR'ye üstünlüğü de gösterilmemiştir. Selected yöntemin calibrated RF'ye
+karşı sıfırın altında kalan Brier farkı yalnız keşifsel/ikincil bulgudur ve ana model
+kararı gibi sunulmaz. Sonuçlar görüldükten sonra bir pratik önem eşiği tanımlanmamış
+veya uydurulmamıştır. Calibrated LR'nin tek-model sadeliği ve daha güçlü ayrım
+metrikleri nedeniyle ana uygulama adayı olarak tutulması, bootstrap'ın kanıtlamadığı
+bir istatistiksel üstünlük iddiası değil, bilimsel sonuçtan ayrı ve açıkça etiketlenmiş
+bir mühendislik kararıdır.
+
+Analiz run signature'ı full-soft-voting imzasını ve completion hash'ini, 58 sıralı
+JSON hash'ini, fold-marker-map hash'ini, canonical kaynak CSV hash'ini, bootstrap
+config hash'ini ve şema sürümünü bağlar. Çıktılar atomik yazılır, completion marker
+en son oluşturulur ve geçerli ikinci çalıştırma bootstrap'ı yeniden hesaplamadan
+`VERIFIED_COMPLETE` döndürür. Ham bootstrap dağılımları diske kaydedilmez; bu aşamada
+model, calibrator veya ensemble fit edilmez.
+
 ## Karar desteği
 
 Model çıktısı doğrudan pedagojik hüküm değildir. Ayrı katman, mevcut dikkat
