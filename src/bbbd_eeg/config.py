@@ -366,6 +366,23 @@ def validate_config(config: dict[str, Any]) -> None:
     if bootstrap != expected_bootstrap:
         raise ValueError("Soft-voting bootstrap config'i sabit v1 protokolüyle uyuşmuyor.")
 
+    audit = config["uncertainty_audit"]
+    if (
+        audit.get("protocol_version") != "calibrated_lr_uncertainty_audit_v1"
+        or audit.get("primary_model") != "calibrated_logistic_regression"
+        or audit.get("positive_class") != "distracted_dual_task"
+        or audit.get("classification_threshold") != 0.5
+        or audit.get("entropy_epsilon") != 1.0e-12
+        or audit.get("uncertainty_signals") != [
+            "lr_normalized_entropy", "lr_margin_uncertainty",
+            "model_probability_std", "model_probability_range",
+        ]
+        or audit.get("coverage_levels") != [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+        or audit.get("bin_count") != 10
+        or audit.get("bin_closure") != "left_closed_right_open_last_closed"
+    ):
+        raise ValueError("Uncertainty audit sabit betimleyici v1 protokolüyle uyuşmuyor.")
+
     exclusions = config["window_exclusions"]
     expected_exclusions = {
         "enabled": True,

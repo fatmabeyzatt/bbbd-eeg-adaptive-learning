@@ -109,3 +109,13 @@ işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
     önem eşiği tanımlanmaz. RF karşılaştırması ikincil kalır. Calibrated LR'nin
     sadelik ve ayrım performansı nedeniyle ana uygulama adayı olması, bootstrap
     sonucundan ayrı bir mühendislik kararıdır ve istatistiksel üstünlük iddiası değildir.
+
+21. **Ana uygulama modeli calibrated Logistic Regression olarak sabittir.** Bu audit
+    primary modeli yeniden seçmez; yalnız mevcut 58-participant outer-test
+    olasılıklarında entropy, margin ve model uyuşmazlığını betimler. Coverage seviyeleri
+    analiz planıdır, operasyonel threshold değildir. Alarm, temporal smoothing veya
+    dikkat düşüşü kuralı seçilmeyecek; disagreement bulguları yeni ensemble/stacking
+    kararı üretmeyecektir.
+    Audit nedensel veya bağımsız doğrulama değildir ve outer sonuçları gelecekteki
+    nested değerlendirmede tuning verisi olarak kullanılmayacaktır. Disagreement,
+    LR kararını çoğunluk oyuyla otomatik değiştirmek için yeterli sayılmaz.

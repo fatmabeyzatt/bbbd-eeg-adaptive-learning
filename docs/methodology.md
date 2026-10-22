@@ -441,6 +441,38 @@ model, calibrator veya ensemble fit edilmez.
 
 ## Karar desteği
 
+### Calibrated-LR belirsizlik ve model-uyuşmazlığı audit'i
+
+Ana model, bootstrap sonucuna göre yeniden seçilmeden
+`calibrated_logistic_regression` olarak sabitlenmiştir. Pozitif sınıf
+`distracted_dual_task`, sınıflandırma eşiği yalnız mevcut tahmini betimlemek için
+`0,5`'tir. Entropi, margin, üç-model population standard deviation ve probability
+range sinyalleri 58 outer-test participant üzerinde değerlendirilir. Coverage-risk
+hesabı önceden sabit 0,50–1,00 seviyelerini kullanır; hiçbir operasyonel belirsizlik,
+alarm veya temporal smoothing eşiği seçmez.
+
+Participant-macro hata ayırt etme ROC-AUC değerleri entropy ve margin için `0,58460`,
+model range için `0,50997`, model standard deviation için `0,50897` olmuştur. Yanlış
+eksi doğru pencere belirsizliği sırasıyla `0,00523`, `0,02190`, `0,00085` ve
+`0,00034`'tür. Tüm 58 participant'ta ROC-AUC ve Spearman tanımlıdır; tek-sınıflı hata
+durumu yoktur. Entropy/margin ile en düşük belirsizlikli yüzde 50 kapsamda macro hata
+oranı `0,35361`, tam kapsamda `0,41226`'dır. Bu eğri threshold seçimi değildir.
+
+Genel vote-disagreement oranı `0,25129`'dur. LR hata oranı unanimous pencerelerde
+`0,38995`, disagreement pencerelerinde `0,45697`; Brier sırasıyla `0,23887` ve
+`0,24784` olmuştur. Farklar betimleyicidir. Experiment 2/3 disagreement oranları
+`0,26575` ve `0,24090`, hata farkları `0,06619` ve `0,06741`'dir. Sekiz binary vote
+pattern boş olanlar dahil sabit sırada raporlanır. Audit yalnız mevcut tahminleri
+okur; model, calibrator, ensemble veya meta-model fit etmez ve primary model kararını
+değiştirmez.
+
+Entropy ve margin, hata riski hakkında sınırlı fakat anlamlı betimleyici sinyal
+sağlarken model range ve standard deviation hata tespitinde yaklaşık rastlantı
+düzeyindedir. Disagreement grubundaki daha yüksek hata ve Brier, LR kararını çoğunluk
+oyuyla otomatik değiştirmek için yeterli kanıt değildir. Bu outer-test audit'i nedensel
+analiz veya bağımsız doğrulama değildir; sonuçları gelecekteki nested değerlendirmede
+threshold, özellik, model ya da kural tuning verisi olarak kullanılmamalıdır.
+
 Model çıktısı doğrudan pedagojik hüküm değildir. Ayrı katman, mevcut dikkat
 eğilimine göre mola, içeriği bölme veya etkileşim ekleme gibi sunum stratejileri
 önerir. Eşikler henüz bilimsel olarak belirlenmemiştir; katılımcıdan bağımsız

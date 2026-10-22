@@ -294,6 +294,34 @@ soft_voting_bootstrap:
   tie_tolerance: 1.0e-12
   float_validation_tolerance: 1.0e-14
 
+uncertainty_audit:
+  protocol_version: calibrated_lr_uncertainty_audit_v1
+  schema_version: 1
+  primary_model: calibrated_logistic_regression
+  positive_class: distracted_dual_task
+  prediction_source: outputs/predictions/full_soft_voting_predictions.csv
+  prediction_source_sha256: 46c73300213e9e3e920a6e07a0834d8f8a3511daf5ff640c3bf54861430da6a3
+  feature_source: outputs/features/features.csv
+  feature_source_sha256: 1176733660c797fa2ee601121779c5cc7af5f24c19320f9e6ef42662f5ce6f32
+  full_calibration_predictions: outputs/predictions/full_calibration_predictions.csv
+  full_calibration_predictions_sha256: a1b5db2ace784f7db8a8e635fd3fb014256f994466286ae4102d86c3190eaebc
+  full_calibration_complete_sha256: edbfb77534d0cd2a6cecfb1dc9651c59770e5c4fa881cdaaf213a0c81c2c7860
+  full_soft_voting_complete_sha256: 037dcca7a16932f768772c7f5f71e8c44cbf91c4b56933a1bdfc0a521e171f49
+  full_soft_voting_summary_sha256: 40d7bd30ef4d374be819a9d10eb215634b7519ece70e5f4cf3b03f86043325bc
+  bootstrap_summary_sha256: c9c8cf73aed05c7a4b40cc0cb2753757bffa5833cd8b3b94ef92464dd289a544
+  bootstrap_complete_sha256: e27ef9bc843ebe8167d56d230c8568eef7151e450d8011ce73b3ff5f6e85932f
+  classification_threshold: 0.5
+  entropy_epsilon: 1.0e-12
+  uncertainty_signals: [lr_normalized_entropy, lr_margin_uncertainty, model_probability_std, model_probability_range]
+  coverage_levels: [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  bin_count: 10
+  bin_ranges:
+    lr_normalized_entropy: [0.0, 1.0]
+    lr_margin_uncertainty: [0.0, 1.0]
+    model_probability_std: [0.0, 0.5]
+    model_probability_range: [0.0, 1.0]
+  bin_closure: left_closed_right_open_last_closed
+
 base_models:
   logistic_regression: {}
   svm: {}

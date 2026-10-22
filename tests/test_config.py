@@ -74,6 +74,12 @@ def test_default_config_has_expected_core_values() -> None:
     assert bootstrap["seed"] == 20_261_022
     assert bootstrap["confidence_level"] == 0.95
     assert bootstrap["ci_method"] == "percentile"
+    audit = config["uncertainty_audit"]
+    assert audit["primary_model"] == "calibrated_logistic_regression"
+    assert audit["positive_class"] == "distracted_dual_task"
+    assert audit["classification_threshold"] == 0.5
+    assert len(audit["uncertainty_signals"]) == 4
+    assert audit["coverage_levels"] == [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     assert config["decision_support"]["thresholds_provisional"] is True
     assert config["quality_control"]["thresholds_provisional"] is True
     assert config["preprocessing"] == {
