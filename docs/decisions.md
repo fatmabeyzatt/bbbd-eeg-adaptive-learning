@@ -86,6 +86,13 @@
     yalnız transform olarak uygulanır; base model, final kalibratör veya meta-model
     fit edilmez. Fold 0/30 sonuçları yalnız mühendislik pilotudur ve nihai ensemble
     başarısı sayılmaz.
+19. **Tam soft-voting değerlendirmesi pilot protokolünü değiştirmeden 58 outer LOSO
+    fold'una uygular.** Her fold'un ağırlığı yalnız o fold'un group-disjoint,
+    cross-fitted calibrated inner OOF olasılıklarından seçilir; mevcut full-calibration
+    outer olasılıklarına yalnız transform uygulanır. Önceden sabit ana karşılaştırma,
+    selected soft voting eksi calibrated Logistic Regression participant-macro Brier
+    farkıdır. Negatif fark soft voting, pozitif fark Logistic Regression lehinedir;
+    sonuç otomatik olarak ensemble başarısı sayılmaz.
 
 Karar destek eşikleri bilimsel olarak henüz belirlenmemiştir; geçici eşikler açıkça
 işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.

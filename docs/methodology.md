@@ -346,6 +346,43 @@ nihai ensemble başarısı veya genellenebilir performans iddiası için yeterli
 Her fold marker-last atomik checkpoint ile saklanır; geçerli checkpoint ikinci
 çalıştırmada `VERIFIED_EXISTS`, birleşik çıktı `VERIFIED_COMPLETE` döndürür.
 
+### 58-fold group-disjoint tam soft-voting değerlendirmesi
+
+Tam değerlendirme, iki-fold pilotta sabitlenen 67 ağırlık adayını, participant-macro
+Brier seçim metriğini ve deterministik tie-break sırasını değiştirmeden 58 outer LOSO
+fold'una uygular. Her fold'da seçilmiş LR, Linear SVM ve Random Forest inner OOF raw
+skorları canonical anahtarlarla hizalanır. Full calibration aşamasında önceden seçilmiş
+model-başına yöntem kullanılır ve her inner validation participant fold'u için
+calibrator diğer dört fold'da fit edilir. Böylece ağırlık seçimi yalnız group-disjoint,
+cross-fitted calibrated inner OOF olasılıklarını görür. Outer olasılık ve etiketler
+ağırlık sabitlenene kadar yüklenmez.
+
+Mevcut full-calibration outer-test olasılıkları yeniden hesaplanmaz; base model, final
+calibrator, ensemble veya meta-model fit edilmez. Her fold atomik ve marker-last
+checkpoint'tir. Geçerli fold `VERIFIED_EXISTS` ile atlanır; birleşik finalizasyon
+hatası fold checkpoint'lerini etkilemez. Windows'ta geçici grafik, açık yazılabilir
+tanıtıcı üzerinde flush ve fsync tamamlandıktan sonra `os.replace` ile taşınır.
+
+Ana, önceden sabit ensemble karşılaştırması `selected soft voting - calibrated
+Logistic Regression` participant-macro Brier farkıdır. Negatif değer soft voting,
+pozitif değer Logistic Regression lehinedir. Exact uniform ve diğer kalibre temel
+modellerle farklar, pooled metrikler, deney-bazlı sonuçlar ve ağırlık frekansları
+ikincil/betimleyici olarak raporlanır. Outer sonuçlar yeni ağırlık, threshold veya
+yöntem seçmek için kullanılmaz; participant başına en iyi outer model yalnız oracle
+olacağından bilimsel seçim yöntemi sayılmaz. Sonuçlar 58 participant'ın out-of-sample
+farklarına göre tarafsız yorumlanır ve otomatik ensemble başarısı ilan edilmez.
+
+Tamamlanan 58-fold değerlendirmede participant-macro Brier; selected soft voting için
+`0,241977`, exact uniform için `0,241698` ve calibrated Logistic Regression için
+`0,242063` bulunmuştur. Önceden sabit ana fark `selected - LR = -0,00008639` olup,
+selected voting proper-score bakımından LR'den yalnız çok küçük ölçüde iyidir. Buna
+karşılık selected voting ROC-AUC (`0,647116`) ve balanced accuracy (`0,585809`), LR'nin
+ROC-AUC (`0,650292`) ve balanced accuracy (`0,587743`) değerlerinden düşüktür. Exact
+uniform da selected voting'den genel olarak daha iyi sonuç vermiştir. Brier ana farkı
+Experiment 2'de `+0,00023080` ile LR, Experiment 3'te `-0,00042625` ile selected voting
+lehinedir. Bu karışık ve küçük etkiler ensemble başarısı iddiası oluşturmaz; hiçbir
+outer performans sonucu yeni ağırlık veya threshold seçmekte kullanılmamıştır.
+
 Logistic Regression, SVM ve Random Forest temel modellerdir. Olasılıklar eğitim
 verisi içinde kalibre edildikten sonra Soft Voting değerlendirilir. Stacking,
 meta-model girdilerini yalnızca out-of-fold tahminlerden üretir. Model uyuşmazlığı
