@@ -99,6 +99,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "nested_benchmark",
         "full_loso",
         "calibration_pilot",
+        "temporal_bootstrap",
         "decision_support",
     }
     missing = sorted(required.difference(config))
@@ -417,6 +418,30 @@ def validate_config(config: dict[str, Any]) -> None:
     }
     if temporal != temporal_expected:
         raise ValueError("Temporal pilot config'i sabit group-disjoint v1 protokolüyle uyuşmuyor.")
+
+    temporal_bootstrap = config["temporal_bootstrap"]
+    temporal_bootstrap_expected = {
+        "protocol_version": "paired_participant_temporal_bootstrap_v1",
+        "analysis_schema_version": 1,
+        "participant_metrics": "outputs/metrics/full_temporal_participant_metrics.csv",
+        "participant_metrics_sha256": "7d08845f5e481911c8b9c83bd129dc404de2522f2ad4a247588410ed90ea8106",
+        "full_temporal_summary": "outputs/metrics/full_temporal_summary.json",
+        "full_temporal_summary_sha256": "bc084ea1a4a63864a0637159bb0367ac6bf94234043a733ebf5450f571a62825",
+        "full_temporal_complete": "outputs/checkpoints/full_temporal_complete.json",
+        "full_temporal_complete_sha256": "c784f00f0766adc3721ce7d2c89526563de05cf15640f634e8704d74ecef5f7d",
+        "recording_metrics": "outputs/metrics/full_temporal_recording_metrics.csv",
+        "recording_metrics_sha256": "0092fd4865c5ee5ae8c32fbce5cdca541bc59204062e7320410b71347a14d73f",
+        "full_temporal_run_signature": "a9cde9e09015d757609c7b4588adeb2bbb2f1d4e8930a86a57de6676a7de6824",
+        "temporal_config_sha256": "7373b76db3c71acd642c037920bd3c7094611677fe89c659101dff59743808ca",
+        "bootstrap_resamples": 20_000,
+        "confidence_level": 0.95,
+        "seed": 20_261_023,
+        "ci_method": "percentile",
+        "tie_tolerance": 1.0e-12,
+        "validation_tolerance": 1.0e-12,
+    }
+    if temporal_bootstrap != temporal_bootstrap_expected:
+        raise ValueError("Temporal bootstrap config'i sabit participant-paired v1 protokolüyle uyuşmuyor.")
 
     exclusions = config["window_exclusions"]
     expected_exclusions = {

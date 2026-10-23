@@ -547,3 +547,28 @@ BBBD labels remain constant for an entire recording, so these results characteri
 recording-level behavior and do not validate detection of a real within-recording
 attention transition. They must not be presented as demonstrated real-time attention
 detection.
+
+## Participant-paired temporal trade-off bootstrap
+
+Temporal methods are compared from the immutable 58-participant outer-test table; no
+window or recording is treated as an independent bootstrap unit. Each resample draws the
+same participant indices for candidate and reference. The overall analysis is stratified
+to retain 30 Experiment 2 and 28 Experiment 3 draws with replacement, while separate
+Experiment 2 and Experiment 3 scopes retain their observed participant counts. The fixed
+protocol uses 20,000 NumPy PCG64 resamples, seed 20261023, and a 95% percentile interval.
+
+The sole confirmatory row is overall selected temporal minus simple persistence for
+participant-macro recording balanced accuracy. All other method, metric, scope, latency,
+and heterogeneity results are secondary/exploratory. Raw deltas are always candidate
+minus reference. Oriented improvement reverses lower-is-better metrics; distracted alert
+burden remains descriptive and receives no superiority decision. Experiment
+heterogeneity is Experiment 3 mean BA delta minus Experiment 2 mean BA delta and cannot
+select experiment-specific temporal configurations.
+
+Latency is not imputed. Participants without a defined latency for either member of a
+comparison are excluded pairwise, reported by identifier and reason, and resampled within
+their experiment using only the remaining paired-defined participants. Thus latency has
+an explicitly reported effective N and remains exploratory. A supported false-alert
+reduction together with a supported miss increase is labelled a supported conservative
+trade-off, never net superiority. Source hashes and modification times are checked before
+and after analysis; outputs are atomic and the completion marker is written last.

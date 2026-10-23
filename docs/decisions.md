@@ -156,3 +156,29 @@ işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
 - No threshold, persistence, or uncertainty policy is changed after observing outer
   results. The next comparative decision is deferred until a paired participant-level
   bootstrap analysis is completed.
+
+## Temporal paired-bootstrap decision rule
+
+- The pre-specified primary comparison is overall selected temporal minus simple
+  persistence participant-macro recording balanced accuracy, using a participant-paired,
+  experiment-stratified 20,000-resample percentile bootstrap.
+- False-alert, miss, detection, latency, alert-burden, experiment-specific, and
+  heterogeneity results remain secondary/exploratory. Undefined latency is never imputed;
+  only pairwise-defined participants contribute and effective N is reported.
+- A BA interval containing zero cannot support superiority. Supported false-alert
+  reduction combined with supported miss increase is reported only as
+  `SUPPORTED_CONSERVATIVE_TRADEOFF`, not as net superiority.
+- This analysis cannot tune the temporal grid, thresholds, persistence, uncertainty
+  policy, or experiment-specific configuration, and it performs no model fit.
+- The completed primary BA delta is `+0.03017` with 95% percentile CI
+  `[-0.01495, 0.07672]`; because the interval includes zero, superiority is
+  `INCONCLUSIVE`. The selected method's attentive false-alert delta is `-0.27443`
+  (`[-0.35747, -0.19454]`), while its distracted miss delta is `+0.21408`
+  (`[0.15431, 0.27902]`). This joint evidence is recorded only as
+  `SUPPORTED_CONSERVATIVE_TRADEOFF`.
+- Pairwise-defined latency uses 45 participants and is `+34.73` seconds
+  (`[21.29, 49.42]`), favoring simple persistence for lower latency. The BA delta is
+  `+0.05083` in Experiment 2 and `+0.00804` in Experiment 3; their heterogeneity
+  contrast is `-0.04280` with CI `[-0.13220, 0.04762]`, hence inconclusive.
+- No temporal threshold, persistence rule, uncertainty policy, or experiment-specific
+  configuration is changed in response to these results.

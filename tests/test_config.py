@@ -85,6 +85,17 @@ def test_default_config_has_expected_core_values() -> None:
     assert temporal["distraction_thresholds"] == [0.55, 0.60, 0.65, 0.70]
     assert temporal["required_consecutive_windows"] == [3, 5, 8]
     assert temporal["uncertainty_policies"] == ["NONE", "SUPPRESS_ON_VOTE_DISAGREEMENT"]
+    temporal_bootstrap = config["temporal_bootstrap"]
+    assert temporal_bootstrap["protocol_version"] == (
+        "paired_participant_temporal_bootstrap_v1"
+    )
+    assert temporal_bootstrap["bootstrap_resamples"] == 20_000
+    assert temporal_bootstrap["seed"] == 20_261_023
+    assert temporal_bootstrap["confidence_level"] == 0.95
+    assert temporal_bootstrap["ci_method"] == "percentile"
+    assert temporal_bootstrap["participant_metrics_sha256"] == (
+        "7d08845f5e481911c8b9c83bd129dc404de2522f2ad4a247588410ed90ea8106"
+    )
     assert len(audit["uncertainty_signals"]) == 4
     assert audit["coverage_levels"] == [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     assert config["decision_support"]["thresholds_provisional"] is True
