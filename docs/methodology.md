@@ -516,3 +516,34 @@ Fold 0's recording BA of 0.90 is not treated as generalizable evidence. Fold 30 
 systematic false-alert problem (false-alert rate 1.00 and recording BA 0.50). Neither fold
 selected disagreement suppression, and no threshold, persistence, or policy is changed
 post hoc in response to these two outer participants.
+
+## Full group-disjoint temporal evaluation
+
+The committed pilot protocol is applied without alteration to all 58 outer LOSO folds.
+For each fold, one of the fixed 72 temporal candidates is selected exclusively from
+participant-disjoint, cross-fitted inner OOF sequences; the unseen outer participant is
+evaluated only after that choice is fixed. Inputs remain 128 Hz with 512-sample
+(4-second) windows and a 256-sample (2-second) stride. State is recording-local and is
+reset at every recording boundary and validated whole-stride discontinuity.
+
+Fold-isolated checkpoints make the run resumable: each worker writes only its own fold
+directory, `complete.json` is written last, and combined outputs are finalized only after
+all 58 fold markers validate. Parallel completion order cannot affect scientific output
+order because combined tables are stably sorted by outer fold and canonical recording or
+window keys. Candidate evaluation validates each immutable inner sequence once and then
+reuses that validated frame across the fixed grid; the public state-machine entry point
+still performs complete input validation. Exact Fold 0/30 equality with the serial pilot
+guards the scientific equivalence of this performance refactor.
+
+Three preregistered outer-test descriptions are retained. `selected_temporal` is the
+inner-selected EWMA/hysteresis state machine. `simple_persistence` uses alpha 1.0,
+threshold 0.50, five consecutive windows, no disagreement suppression, and the fixed
+0.45/three-window recovery rule. `instantaneous_lr` raises a recording alert if any
+calibrated-LR window is at least 0.50. Detection latency is the first alert-trigger
+window's start time minus the recording's first-window start time. Alert burden is the
+fraction of a recording's windows with an active alert.
+
+BBBD labels remain constant for an entire recording, so these results characterize
+recording-level behavior and do not validate detection of a real within-recording
+attention transition. They must not be presented as demonstrated real-time attention
+detection.

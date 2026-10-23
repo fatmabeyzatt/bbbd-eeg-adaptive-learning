@@ -113,6 +113,21 @@ def apply_temporal_candidate(
     )
     if actual_stride != stride_samples:
         raise ValueError("Temporal stride doğrulaması başarısız.")
+    return _apply_temporal_candidate_to_validated(data, candidate)
+
+
+def _apply_temporal_candidate_to_validated(
+    data: pd.DataFrame, candidate: dict[str, Any]
+) -> pd.DataFrame:
+    """Apply one candidate to a sequence already validated by this module.
+
+    This is intentionally a thin entry point to the single state-transition
+    implementation.  It lets a fixed candidate grid validate an immutable
+    sequence once instead of repeating the same expensive structural checks
+    for every candidate.
+    """
+    if "sequence_discontinuity" not in data.columns:
+        raise ValueError("Önceden doğrulanmış temporal sequence işareti eksik.")
     alpha = float(candidate["alpha"])
     threshold = float(candidate["distraction_threshold"])
     required = int(candidate["required_consecutive"])

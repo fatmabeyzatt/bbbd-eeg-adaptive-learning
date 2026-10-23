@@ -19,6 +19,7 @@ from bbbd_eeg.evaluation_checkpoint import (
 from bbbd_eeg.full_nested_evaluation import _row_mapping_sha256
 from bbbd_eeg.temporal_state import (
     STATE_TRANSITION_SCHEMA_VERSION, apply_temporal_candidate,
+    _apply_temporal_candidate_to_validated,
     build_temporal_candidates, choose_temporal_candidate, infer_stride_samples,
     recording_metrics, temporal_metrics, validate_temporal_sequence,
 )
@@ -201,9 +202,14 @@ def _candidate_results(
     frame: pd.DataFrame, candidates: list[dict[str, Any]], *, stride_samples: int,
     sampling_rate: float,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    validated, actual_stride = validate_temporal_sequence(
+        frame, expected_stride_samples=stride_samples
+    )
+    if actual_stride != stride_samples:
+        raise ValueError("Temporal stride doğrulaması başarısız.")
     rows: list[dict[str, Any]] = []
     for candidate in candidates:
-        states = apply_temporal_candidate(frame, candidate, stride_samples=stride_samples)
+        states = _apply_temporal_candidate_to_validated(validated, candidate)
         recordings = recording_metrics(states, stride_seconds=stride_samples / sampling_rate)
         rows.append({**candidate, **temporal_metrics(recordings)})
     return rows, choose_temporal_candidate(rows, tolerance=1e-6)

@@ -136,3 +136,23 @@ işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
 - Both pilot folds selected policy `NONE`. Fold 0's isolated 0.90 recording BA is not a
   generalization claim, while Fold 30's 1.00 false-alert rate is recorded as a systematic
   failure for that participant; neither result is used for post-hoc policy changes.
+
+## Full temporal evaluation decision
+
+- The 58-fold participant-macro recording balanced accuracy is `0.6267` for the
+  inner-selected temporal policy, `0.5966` for fixed simple persistence, and `0.5098` for
+  instantaneous LR. The preregistered primary difference, selected temporal minus simple
+  persistence, is `+0.03017`.
+- Selected temporal reduces attentive false alerts from `0.5552` to `0.2807` and reduces
+  attentive/distracted alert burden, but increases distracted miss rate from `0.2517` to
+  `0.4658` and participant-level latency from `47.69` to `71.98` seconds. This is a
+  safety/sensitivity trade-off, not evidence of unqualified superiority.
+- Failure observations remain material: 23 participants have recording BA `0.50`, nine
+  have attentive false-alert rate `1.0`, and three have attentive alert burden at least
+  `0.90` under the selected policy.
+- Recording labels are constant and no real within-recording attention transition is
+  observed. Absolute temporal thresholds are therefore not accepted as a product rule
+  and the result is not described as successful real-time attention detection.
+- No threshold, persistence, or uncertainty policy is changed after observing outer
+  results. The next comparative decision is deferred until a paired participant-level
+  bootstrap analysis is completed.
