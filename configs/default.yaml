@@ -373,6 +373,45 @@ temporal_bootstrap:
   tie_tolerance: 1.0e-12
   validation_tolerance: 1.0e-12
 
+offline_replay:
+  enabled: true
+  protocol_version: offline_attention_replay_pilot_v1
+  schema_version: 1
+  primary_model: calibrated_logistic_regression
+  positive_class: distracted_dual_task
+  classification_threshold: 0.5
+  window_seconds: 4.0
+  stride_seconds: 2.0
+  pilot_outer_folds: [0, 30]
+  analysis_mode_default: false
+  full_calibration_predictions: outputs/predictions/full_calibration_predictions.csv
+  full_calibration_predictions_sha256: a1b5db2ace784f7db8a8e635fd3fb014256f994466286ae4102d86c3190eaebc
+  full_calibration_complete: outputs/checkpoints/full_calibration_complete.json
+  full_calibration_complete_sha256: edbfb77534d0cd2a6cecfb1dc9651c59770e5c4fa881cdaaf213a0c81c2c7860
+  full_calibration_run_signature: c6678e5b6ab78dd8e45126d2a4479e8b295603c6f56dc43e53453977e7cc6422
+  uncertainty_predictions: outputs/predictions/uncertainty_audit_predictions.csv
+  uncertainty_predictions_sha256: 6d65d7e9b189842d2e9536a84442b5b48fbfd9bb960de6404ca01e1c8ebda338
+  uncertainty_complete: outputs/checkpoints/uncertainty_audit_complete.json
+  uncertainty_complete_sha256: c05951265e3cec3bae14e4cba508a6ff1240db34c02e5d9ee2aa2cd4fa044641
+  uncertainty_run_signature: 82b3b7b2589a6b8c41a7ffd2acacb834c8d78c9fd129be63c468e3a448ae24c1
+  temporal_predictions: outputs/predictions/full_temporal_predictions.csv
+  temporal_predictions_sha256: 98e28bc2e424257f00d6fc8a1d307162a1fa2addb251c598854e01c7ec524c27
+  temporal_selected_configs: outputs/metrics/full_temporal_selected_configs.csv
+  temporal_selected_configs_sha256: e7a41d8af47a9fa994d1528297bf15647fd4844cf54f2a419bcf027f9110877b
+  full_temporal_summary: outputs/metrics/full_temporal_summary.json
+  full_temporal_summary_sha256: bc084ea1a4a63864a0637159bb0367ac6bf94234043a733ebf5450f571a62825
+  full_temporal_complete: outputs/checkpoints/full_temporal_complete.json
+  full_temporal_complete_sha256: c784f00f0766adc3721ce7d2c89526563de05cf15640f634e8704d74ecef5f7d
+  full_temporal_run_signature: a9cde9e09015d757609c7b4588adeb2bbb2f1d4e8930a86a57de6676a7de6824
+  temporal_config_sha256: 7373b76db3c71acd642c037920bd3c7094611677fe89c659101dff59743808ca
+  temporal_bootstrap_complete: outputs/checkpoints/temporal_bootstrap_complete.json
+  temporal_bootstrap_complete_sha256: e24373b5ab8c041a6da558408a5c68904e8f094fea4a67d3b465a3faec976226
+  temporal_bootstrap_run_signature: 7c8fb91991ae260afc2f9e0259501c0b2faeea5e136ebc2d79ddd682efa26e3d
+  output_manifest: outputs/metrics/offline_replay_pilot_manifest.json
+  output_recordings: outputs/metrics/offline_replay_pilot_recordings.csv
+  output_summary: outputs/metrics/offline_replay_pilot_summary.json
+  completion_marker: outputs/checkpoints/offline_replay_pilot_complete.json
+
 base_models:
   logistic_regression: {}
   svm: {}

@@ -4,7 +4,11 @@ from copy import deepcopy
 
 import pytest
 
-from bbbd_eeg.config import load_config, validate_config
+from bbbd_eeg.config import (
+    load_config,
+    validate_config,
+    validate_offline_replay_config,
+)
 
 
 def test_default_config_has_expected_core_values() -> None:
@@ -96,6 +100,14 @@ def test_default_config_has_expected_core_values() -> None:
     assert temporal_bootstrap["participant_metrics_sha256"] == (
         "7d08845f5e481911c8b9c83bd129dc404de2522f2ad4a247588410ed90ea8106"
     )
+    replay = config["offline_replay"]
+    assert replay["primary_model"] == "calibrated_logistic_regression"
+    assert replay["positive_class"] == "distracted_dual_task"
+    assert replay["classification_threshold"] == 0.5
+    assert replay["window_seconds"] == 4.0
+    assert replay["stride_seconds"] == 2.0
+    assert replay["pilot_outer_folds"] == [0, 30]
+    assert replay["analysis_mode_default"] is False
     assert len(audit["uncertainty_signals"]) == 4
     assert audit["coverage_levels"] == [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     assert config["decision_support"]["thresholds_provisional"] is True
@@ -170,3 +182,49 @@ def test_non_provisional_qc_thresholds_are_rejected() -> None:
     config["quality_control"]["thresholds_provisional"] = False
     with pytest.raises(ValueError, match="QC eşikleri geçici"):
         validate_config(config)
+
+
+@pytest.mark.parametrize("threshold", [-0.01, 1.01])
+def test_offline_replay_invalid_threshold_is_rejected(threshold: float) -> None:
+    settings = deepcopy(load_config()["offline_replay"])
+    settings["classification_threshold"] = threshold
+    with pytest.raises(ValueError, match="threshold"):
+        validate_offline_replay_config(settings)
+
+
+def test_offline_replay_unknown_primary_model_and_changed_fixed_threshold_are_rejected() -> None:
+    settings = deepcopy(load_config()["offline_replay"])
+    settings["primary_model"] = "unknown_model"
+    with pytest.raises(ValueError, match="primary model"):
+        validate_offline_replay_config(settings)
+    settings = deepcopy(load_config()["offline_replay"])
+    settings["classification_threshold"] = 0.6
+    with pytest.raises(ValueError, match="sabit 0.5"):
+        validate_offline_replay_config(settings)
+
+
+@pytest.mark.parametrize(("window", "stride"), [(0.0, 2.0), (4.0, 0.0), (4.0, 5.0)])
+def test_offline_replay_invalid_window_stride_is_rejected(window: float, stride: float) -> None:
+    settings = deepcopy(load_config()["offline_replay"])
+    settings["window_seconds"] = window
+    settings["stride_seconds"] = stride
+    with pytest.raises(ValueError, match="window/stride"):
+        validate_offline_replay_config(settings)
+
+
+def test_offline_replay_duplicate_fold_and_default_analysis_mode_are_rejected() -> None:
+    settings = deepcopy(load_config()["offline_replay"])
+    settings["pilot_outer_folds"] = [0, 0]
+    with pytest.raises(ValueError, match="benzersiz"):
+        validate_offline_replay_config(settings)
+    settings = deepcopy(load_config()["offline_replay"])
+    settings["analysis_mode_default"] = True
+    with pytest.raises(ValueError, match="varsayılanı false"):
+        validate_offline_replay_config(settings)
+
+
+def test_offline_replay_missing_source_binding_is_rejected() -> None:
+    settings = deepcopy(load_config()["offline_replay"])
+    settings["full_temporal_complete_sha256"] = ""
+    with pytest.raises(ValueError, match="boş olamaz"):
+        validate_offline_replay_config(settings)

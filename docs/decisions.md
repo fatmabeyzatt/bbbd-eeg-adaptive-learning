@@ -182,3 +182,24 @@ işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
   contrast is `-0.04280` with CI `[-0.13220, 0.04762]`, hence inconclusive.
 - No temporal threshold, persistence rule, uncertainty policy, or experiment-specific
   configuration is changed in response to these results.
+
+## Offline replay engineering decision
+
+- Offline replay is approved only as a read-only engineering layer over verified outer
+  predictions. It is not a new model, experiment, live EEG inference path, or scientific
+  performance estimate.
+- Calibrated Logistic Regression remains frozen as the primary model. Soft voting,
+  entropy, margin, and model disagreement are informative only and do not create new
+  alarm thresholds or override the temporal state machine.
+- The default event view conceals ground truth and replaces session-bearing canonical
+  recording identifiers with stable opaque IDs. Explicit analysis mode is required to
+  expose authoritative labels, and presentation/guidance text never includes them.
+- The temporal result retains its supported conservative trade-off: fewer false alerts
+  coexist with more misses and longer latency. Replay does not reinterpret this as net
+  superiority or a definite judgement that attention was lost.
+- BBBD recording labels are constant, so the replay cannot validate real within-recording
+  transitions. The learning suggestion is a cautious presentation mapping, not a medical
+  claim or an intervention with demonstrated effectiveness.
+- The two-participant engineering pilot covers `exp2_sub-01` and `exp3_sub-01`, 18
+  recordings and 2,444 stored events. It performs zero fits and persists no duplicate
+  canonical event table.

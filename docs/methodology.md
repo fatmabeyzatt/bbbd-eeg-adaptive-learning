@@ -572,3 +572,35 @@ an explicitly reported effective N and remains exploratory. A supported false-al
 reduction together with a supported miss increase is labelled a supported conservative
 trade-off, never net superiority. Source hashes and modification times are checked before
 and after analysis; outputs are atomic and the completion marker is written last.
+
+## Offline attention replay engineering layer
+
+Offline replay is not a new model or scientific experiment. It deterministically replays
+the already verified outer-test calibration, uncertainty, and temporal outputs to prepare
+an interface-independent event contract. No EEG is read, no feature is extracted, and no
+model, calibrator, temporal rule, threshold, or ensemble is fit or selected. Calibrated
+Logistic Regression remains the frozen primary model with distracted dual task as the
+positive class and 0.5 as the instantaneous descriptive threshold.
+
+The authoritative identity, timing, and temporal-state rows come from full-temporal
+predictions. Uncertainty fields and votes come from the uncertainty audit; calibrated LR,
+SVM, and RF probabilities are cross-checked exactly against full-calibration predictions.
+The per-fold temporal configuration is joined many-to-one from the verified selected
+configuration table. All window joins are one-to-one by `window_id`, never by row order.
+Windows remain 4 seconds with a 2-second canonical stride, and documented sequence resets
+explain non-canonical gaps.
+
+Ground truth is retained only in the internal contract and is absent from default replay
+events; it requires explicit `analysis_mode=True`. Canonical recording identifiers can
+encode session/condition metadata, so the default event view replaces them with stable
+opaque identifiers as well. Entropy, margin, and model disagreement
+remain informative values rather than operational alarm thresholds. Existing temporal
+states are mapped to fixed, non-diagnostic presentation text; the optional learning
+suggestion is only a presentation response to `SUSTAINED_DISTRACTION`, not a validated
+intervention.
+
+BBBD labels are constant for each recording. Consequently this replay is a real-time-like
+playback of stored predictions, not live EEG inference and not evidence that real
+within-recording attention transitions can be detected. The replay pilot covers folds 0
+and 30 only and writes provenance, recording inventory, and summary outputs rather than a
+duplicated full event table.

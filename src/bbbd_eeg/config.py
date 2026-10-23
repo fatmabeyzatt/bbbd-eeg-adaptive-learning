@@ -76,6 +76,90 @@ def resolve_archive_definitions(
     return sorted(definitions, key=lambda item: item["experiment"])
 
 
+def validate_offline_replay_config(settings: dict[str, Any]) -> None:
+    """Validate the frozen, read-only offline replay contract."""
+    required = {
+        "enabled", "protocol_version", "schema_version", "primary_model",
+        "positive_class", "classification_threshold", "window_seconds",
+        "stride_seconds", "pilot_outer_folds", "analysis_mode_default",
+        "full_calibration_predictions", "full_calibration_predictions_sha256",
+        "full_calibration_complete", "full_calibration_complete_sha256",
+        "full_calibration_run_signature", "uncertainty_predictions",
+        "uncertainty_predictions_sha256", "uncertainty_complete",
+        "uncertainty_complete_sha256", "uncertainty_run_signature",
+        "temporal_predictions", "temporal_predictions_sha256",
+        "temporal_selected_configs", "temporal_selected_configs_sha256",
+        "full_temporal_summary", "full_temporal_summary_sha256",
+        "full_temporal_complete", "full_temporal_complete_sha256",
+        "full_temporal_run_signature", "temporal_config_sha256",
+        "temporal_bootstrap_complete", "temporal_bootstrap_complete_sha256",
+        "temporal_bootstrap_run_signature", "output_manifest", "output_recordings",
+        "output_summary", "completion_marker",
+    }
+    missing = sorted(required.difference(settings))
+    if missing:
+        raise ValueError("Offline replay config alanları eksik: " + ", ".join(missing))
+    if settings["enabled"] is not True:
+        raise ValueError("Offline replay etkin olmalıdır.")
+    if settings["protocol_version"] != "offline_attention_replay_pilot_v1" or settings["schema_version"] != 1:
+        raise ValueError("Offline replay protokol/şema sürümü geçersiz.")
+    if settings["primary_model"] != "calibrated_logistic_regression":
+        raise ValueError("Offline replay primary model calibrated Logistic Regression olmalıdır.")
+    if settings["positive_class"] != "distracted_dual_task":
+        raise ValueError("Offline replay pozitif sınıfı geçersiz.")
+    threshold = float(settings["classification_threshold"])
+    if not 0.0 <= threshold <= 1.0:
+        raise ValueError("Offline replay classification threshold [0,1] aralığında olmalıdır.")
+    if threshold != 0.5:
+        raise ValueError("Offline replay classification threshold sabit 0.5 olmalıdır.")
+    window = float(settings["window_seconds"])
+    stride = float(settings["stride_seconds"])
+    if window <= 0 or stride <= 0 or stride > window:
+        raise ValueError("Offline replay window/stride pozitif olmalı ve stride window'u aşmamalıdır.")
+    if window != 4.0 or stride != 2.0:
+        raise ValueError("Offline replay window/stride sabit 4.0/2.0 saniye olmalıdır.")
+    folds = settings["pilot_outer_folds"]
+    if not isinstance(folds, list) or len(folds) != len(set(folds)) or any(
+        not isinstance(value, int) or value < 0 or value >= 58 for value in folds
+    ):
+        raise ValueError("Offline replay pilot fold değerleri benzersiz ve 0..57 aralığında olmalıdır.")
+    if folds != [0, 30]:
+        raise ValueError("Offline replay sabit pilot fold kapsamı [0, 30] olmalıdır.")
+    if settings["analysis_mode_default"] is not False:
+        raise ValueError("Offline replay analysis mode varsayılanı false olmalıdır.")
+    binding_keys = [
+        key for key in required
+        if key.endswith(("_sha256", "_signature")) or key in {
+            "full_calibration_predictions", "full_calibration_complete",
+            "uncertainty_predictions", "uncertainty_complete", "temporal_predictions",
+            "temporal_selected_configs", "full_temporal_summary", "full_temporal_complete",
+            "temporal_bootstrap_complete", "output_manifest", "output_recordings",
+            "output_summary", "completion_marker",
+        }
+    ]
+    if any(not isinstance(settings[key], str) or not settings[key].strip() for key in binding_keys):
+        raise ValueError("Offline replay source/output binding değerleri boş olamaz.")
+
+    expected_identities = {
+        "full_calibration_predictions_sha256": "a1b5db2ace784f7db8a8e635fd3fb014256f994466286ae4102d86c3190eaebc",
+        "full_calibration_complete_sha256": "edbfb77534d0cd2a6cecfb1dc9651c59770e5c4fa881cdaaf213a0c81c2c7860",
+        "full_calibration_run_signature": "c6678e5b6ab78dd8e45126d2a4479e8b295603c6f56dc43e53453977e7cc6422",
+        "uncertainty_predictions_sha256": "6d65d7e9b189842d2e9536a84442b5b48fbfd9bb960de6404ca01e1c8ebda338",
+        "uncertainty_complete_sha256": "c05951265e3cec3bae14e4cba508a6ff1240db34c02e5d9ee2aa2cd4fa044641",
+        "uncertainty_run_signature": "82b3b7b2589a6b8c41a7ffd2acacb834c8d78c9fd129be63c468e3a448ae24c1",
+        "temporal_predictions_sha256": "98e28bc2e424257f00d6fc8a1d307162a1fa2addb251c598854e01c7ec524c27",
+        "temporal_selected_configs_sha256": "e7a41d8af47a9fa994d1528297bf15647fd4844cf54f2a419bcf027f9110877b",
+        "full_temporal_summary_sha256": "bc084ea1a4a63864a0637159bb0367ac6bf94234043a733ebf5450f571a62825",
+        "full_temporal_complete_sha256": "c784f00f0766adc3721ce7d2c89526563de05cf15640f634e8704d74ecef5f7d",
+        "full_temporal_run_signature": "a9cde9e09015d757609c7b4588adeb2bbb2f1d4e8930a86a57de6676a7de6824",
+        "temporal_config_sha256": "7373b76db3c71acd642c037920bd3c7094611677fe89c659101dff59743808ca",
+        "temporal_bootstrap_complete_sha256": "e24373b5ab8c041a6da558408a5c68904e8f094fea4a67d3b465a3faec976226",
+        "temporal_bootstrap_run_signature": "7c8fb91991ae260afc2f9e0259501c0b2faeea5e136ebc2d79ddd682efa26e3d",
+    }
+    if any(settings[key] != value for key, value in expected_identities.items()):
+        raise ValueError("Offline replay doğrulanmış source identity binding değerleri değiştirilemez.")
+
+
 def validate_config(config: dict[str, Any]) -> None:
     """Başlangıç yapılandırmasının kritik bilimsel korumalarını doğrular."""
     required = {
@@ -100,6 +184,7 @@ def validate_config(config: dict[str, Any]) -> None:
         "full_loso",
         "calibration_pilot",
         "temporal_bootstrap",
+        "offline_replay",
         "decision_support",
     }
     missing = sorted(required.difference(config))
@@ -442,6 +527,8 @@ def validate_config(config: dict[str, Any]) -> None:
     }
     if temporal_bootstrap != temporal_bootstrap_expected:
         raise ValueError("Temporal bootstrap config'i sabit participant-paired v1 protokolüyle uyuşmuyor.")
+
+    validate_offline_replay_config(config["offline_replay"])
 
     exclusions = config["window_exclusions"]
     expected_exclusions = {
