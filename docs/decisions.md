@@ -203,3 +203,20 @@ işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
 - The two-participant engineering pilot covers `exp2_sub-01` and `exp3_sub-01`, 18
   recordings and 2,444 stored events. It performs zero fits and persists no duplicate
   canonical event table.
+
+## Offline replay UI decision
+
+- The Streamlit page is a localhost-only presentation client of the authoritative
+  offline replay API. It does not join scientific CSV files, recompute probabilities or
+  temporal states, read raw EEG, fit models, or write scientific outputs.
+- Presentation configuration is isolated in `configs/replay_ui.yaml`; therefore the
+  hash-bound `offline_replay` section and its run signature remain unchanged.
+- Canonical recording keys remain internal. Selection widgets expose only the replay
+  core's stable opaque recording IDs; ground truth is opt-in and off by default.
+- Browser-session cursor/playback state is never placed in the global source cache.
+  Cached canonical data are source-hash/signature/stat bound and used read-only.
+- Autoplay uses Streamlit's native fragment timer with the canonical two-second stride;
+  the core engine contains no sleep or blocking playback loop.
+- The interface retains all four authoritative states and fixed guidance mapping. It
+  introduces no uncertainty threshold, majority-vote override, notification policy, or
+  claim of live/clinical attention measurement.

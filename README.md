@@ -1,7 +1,8 @@
 # EEG Tabanlı Bilişsel Durum Analizi ve Uyarlanabilir Öğrenme Modeli
 
-> **Durum:** Bu depo yalnızca başlangıç iskeletidir. Veri indirme, EEG işleme,
-> özellik çıkarımı, model eğitimi ve gerçek zamanlı oynatma henüz uygulanmamıştır.
+> **Durum:** Doğrulanmış outer tahminleri kullanan deterministik çevrim dışı replay
+> çekirdeği ve yerel Streamlit demonstrasyon arayüzü mevcuttur. Arayüz canlı EEG
+> almaz, yeni tahmin üretmez ve model eğitmez.
 
 ## Proje özeti
 
@@ -54,13 +55,30 @@ sonuçlara yol açabilir. Bu nedenle birincil değerlendirme LOSO, tamamlayıcı
 değerlendirme ise katılımcı gruplu GroupKFold olacaktır. Test katı ölçekleme,
 özellik seçimi, kalibrasyon veya hiperparametre seçiminde kullanılmayacaktır.
 
-## Çevrim dışı gerçek zaman akış simülasyonu
+## Offline Attention Replay arayüzü
 
-Prototip, önceden kaydedilmiş ve değiştirilmemiş bir EEG dosyasını 128 örnek/s
-hızında akıyormuş gibi oynatacaktır. Bu, gerçek cihaz bağlantısı değil,
-**çevrim dışı gerçek zaman akış simülasyonudur**. Streamlit ekranı dikkat eğilimi,
-belirsizlik ve zamansal değişimi gösterecek; nihai eşikler bilimsel doğrulama
-tamamlanana dek geçici olarak işaretlenecektir.
+Streamlit arayüzü önceden hesaplanmış, doğrulanmış outer-test tahminlerini zaman
+sırasıyla yeniden oynatır. Bu canlı EEG değildir; raw EEG okumaz, yeni tahmin veya
+model fit işlemi yapmaz. Analysis mode varsayılan olarak kapalıdır. Açıldığında
+gösterilebilen ground truth model girdisi değildir ve replay sırasını ya da temporal
+state'i değiştirmez. BBBD etiketi kayıt boyunca sabit olduğundan temporal state'ler
+gerçek kayıt-içi dikkat geçişlerinin doğrulanması sayılmaz. Öğrenme önerisi de
+bilimsel olarak doğrulanmış bir müdahale değil, prototip sunum davranışıdır.
+
+Headless kaynak ve görünüm kontrolü:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py --check
+```
+
+Yalnız localhost üzerinde başlatma:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py
+```
+
+Arayüz varsayılan olarak `http://127.0.0.1:8501` adresini kullanır. Kapatmak için
+terminalde `Ctrl+C` kullanılır. Streamlit mevcut temel bağımlılıklara dahildir.
 
 ## Bilimsel sınırlılıklar
 
@@ -81,8 +99,9 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip install -e .
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+.\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py --check
+.\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py
 ```
 
-Geliştirme ortamının kurulması EEG analizi veya model eğitimi başlatmaz. Proje
-hâlen iskelet aşamasındadır; ayrıntılar için `docs/` klasörüne bakın.
+Geliştirme ortamının kurulması EEG analizi veya model eğitimi başlatmaz. Ayrıntılar
+için `docs/` klasörüne bakın.

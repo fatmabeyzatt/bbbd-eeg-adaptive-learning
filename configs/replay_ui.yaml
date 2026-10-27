@@ -1,0 +1,12 @@
+page_title: EEG Dikkat Durumu — Çevrimdışı Kayıt Oynatma
+default_playback_speed: 1.0
+allowed_playback_speeds: [0.5, 1.0, 2.0, 5.0, 10.0]
+chart_history_seconds: 180.0
+host: 127.0.0.1
+port: 8501
+analysis_mode_default: false
+theme:
+  normal: "#1B7F5A"
+  watch: "#B26A00"
+  sustained_distraction: "#B42318"
+  recovery: "#1769AA"

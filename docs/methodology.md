@@ -604,3 +604,25 @@ playback of stored predictions, not live EEG inference and not evidence that rea
 within-recording attention transitions can be detected. The replay pilot covers folds 0
 and 30 only and writes provenance, recording inventory, and summary outputs rather than a
 duplicated full event table.
+
+### Local Streamlit presentation layer
+
+The local UI consumes only the offline replay public API. Source CSV/JSON files are not
+rejoined in rendering code, and no probability, temporal state, threshold, or replay
+order is recomputed. A source-bound catalog cache includes the verified scientific
+hashes/signatures plus current file size and modification time. The cached catalog is
+read-only in practice: each browser session receives newly constructed recording events
+and owns its cursor, analysis flag, and playback state.
+
+Default rendering is label-free. Canonical recording keys that encode session metadata
+are replaced by stable opaque IDs, and chart/view models omit condition and ground-truth
+fields. Explicit analysis mode reveals the constant BBBD recording label solely for
+inspection; it cannot alter predictions, state, order, or guidance. Autoplay is a native
+Streamlit fragment timer using `interval = 2 seconds / playback speed`; neither the core
+nor the UI runs a blocking sleep loop. The page is bound to `127.0.0.1` by default and
+accepts neither uploads nor user-supplied source paths.
+
+The four authoritative states remain `NORMAL`, `WATCH`, `SUSTAINED_DISTRACTION`, and
+`RECOVERY`. Entropy, margin, and the three model votes are descriptive only. Guidance is
+shown only for `SUSTAINED_DISTRACTION` and remains an unvalidated prototype interaction,
+not an educational or medical intervention.
