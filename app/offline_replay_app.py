@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import time
 from typing import Any
 
@@ -12,6 +13,19 @@ import matplotlib.pyplot as plt
 import streamlit as st
 
 from bbbd_eeg.config import load_config
+from bbbd_eeg.evaluation_checkpoint import file_sha256
+from bbbd_eeg.replay_demo import (
+    FREE_SELECTION_ID,
+    FREE_SELECTION_TITLE,
+    SCENARIO_BANNER_DISCLAIMER,
+    apply_resolved_scenario,
+    build_source_binding,
+    load_demo_manifest,
+    normalize_scenario_selection,
+    resolve_scenario_target,
+    scenario_by_id,
+    visible_scenarios,
+)
 from bbbd_eeg.replay_ui import (
     ANALYSIS_WARNING,
     CONSTANT_LABEL_WARNING,
@@ -50,6 +64,48 @@ def _load_catalog(config_path: str) -> ReplayCatalog:
     return _catalog_for_identity(config_path, source_cache_identity(config))
 
 
+@st.cache_resource(show_spinner=False)
+def _demo_manifest_for_identity(
+    config_path: str,
+    manifest_path: str,
+    cache_identity: tuple[Any, ...],
+    manifest_identity: tuple[Any, ...],
+) -> dict[str, Any]:
+    """Cache only a fully reproducible manifest bound to sources and file stat."""
+    config = load_config(config_path)
+    if source_cache_identity(config) != cache_identity:
+        raise RuntimeError("Demo source identity yükleme sırasında değişti.")
+    source = Path(manifest_path)
+    stat = source.stat()
+    current_manifest_identity = (
+        file_sha256(source), int(stat.st_size), int(stat.st_mtime_ns)
+    )
+    if current_manifest_identity != manifest_identity:
+        raise RuntimeError("Demo manifest identity yükleme sırasında değişti.")
+    catalog = load_verified_catalog(config_path)
+    binding = build_source_binding(config, catalog)
+    manifest, _ = load_demo_manifest(
+        source,
+        catalog=catalog,
+        source_binding=binding,
+        require_reproducible=True,
+    )
+    return manifest
+
+
+def _load_demo_manifest(config_path: str, manifest_path: str) -> dict[str, Any]:
+    config = load_config(config_path)
+    source = Path(manifest_path)
+    stat = source.stat()
+    identity = (file_sha256(source), int(stat.st_size), int(stat.st_mtime_ns))
+    return _demo_manifest_for_identity(
+        config_path,
+        manifest_path,
+        source_cache_identity(config),
+        identity,
+    )
+
+
 def _render_identity_banner(page_title: str) -> None:
     st.title(page_title)
     st.caption("Önceden kaydedilmiş ve doğrulanmış tahminlerin zaman sıralı yeniden oynatımı.")
@@ -69,6 +125,8 @@ def _ensure_controller(
     catalog: ReplayCatalog,
     participant_id: str,
     canonical_recording_id: str,
+    *,
+    reset_analysis: bool = True,
 ) -> ReplayController:
     selection = (participant_id, canonical_recording_id)
     previous = st.session_state.get("replay_selection")
@@ -76,7 +134,8 @@ def _ensure_controller(
         controller = ReplayController(catalog.recording(canonical_recording_id))
         st.session_state["replay_controller"] = controller
         st.session_state["replay_selection"] = selection
-        st.session_state["analysis_mode_toggle"] = False
+        if reset_analysis:
+            st.session_state["analysis_mode_toggle"] = False
         st.session_state["timeline_slider"] = 0
         st.session_state["autoplay_last_tick"] = time.monotonic()
     return st.session_state["replay_controller"]
@@ -85,26 +144,119 @@ def _ensure_controller(
 def _render_sidebar(
     catalog: ReplayCatalog,
     settings: dict[str, Any],
-) -> tuple[ReplayController, float]:
+    demo_manifest: dict[str, Any] | None,
+    *,
+    demo_unavailable: bool,
+) -> tuple[ReplayController, float, dict[str, Any] | None]:
     with st.sidebar:
         st.header("Kayıt oynatma")
+        analysis_mode_before_widgets = bool(
+            st.session_state.get("analysis_mode_toggle", False)
+        )
+        selected_before = str(
+            st.session_state.get("demo_scenario_select", FREE_SELECTION_ID)
+        )
+        normalized = normalize_scenario_selection(
+            demo_manifest,
+            selected_before,
+            analysis_mode=analysis_mode_before_widgets,
+        )
+        if normalized != selected_before:
+            st.session_state["demo_scenario_select"] = normalized
+            st.session_state["demo_applied_scenario_id"] = None
+        visible = (
+            visible_scenarios(
+                demo_manifest, analysis_mode=analysis_mode_before_widgets
+            )
+            if demo_manifest is not None
+            else ()
+        )
+        visible_by_id = {row["scenario_id"]: row for row in visible}
+        scenario_ids = [FREE_SELECTION_ID, *visible_by_id]
+        selected_scenario_id = st.selectbox(
+            "Demo senaryosu",
+            scenario_ids,
+            format_func=lambda value: (
+                FREE_SELECTION_TITLE
+                if value == FREE_SELECTION_ID
+                else visible_by_id[value]["title"]
+            ),
+            key="demo_scenario_select",
+            disabled=demo_manifest is None,
+        )
+        if demo_unavailable:
+            st.warning(
+                "Demo senaryoları doğrulanamadı; serbest kayıt seçimi kullanılabilir."
+            )
+        active_scenario: dict[str, Any] | None = None
+        resolved = None
+        scenario_changed = False
+        if selected_scenario_id != FREE_SELECTION_ID and demo_manifest is not None:
+            active_scenario = scenario_by_id(
+                demo_manifest,
+                selected_scenario_id,
+                analysis_mode=analysis_mode_before_widgets,
+            )
+            resolved = resolve_scenario_target(
+                catalog,
+                active_scenario,
+                analysis_mode=analysis_mode_before_widgets,
+            )
+            scenario_changed = (
+                st.session_state.get("demo_applied_scenario_id")
+                != selected_scenario_id
+            )
+            if scenario_changed:
+                st.session_state["experiment_filter"] = (
+                    f"Deney {resolved.experiment_id}"
+                )
+                st.session_state["participant_select"] = active_scenario[
+                    "participant_id"
+                ]
+                st.session_state["recording_select"] = active_scenario[
+                    "public_recording_id"
+                ]
+        else:
+            st.session_state["demo_applied_scenario_id"] = None
+        demo_active = active_scenario is not None
         experiment_label = st.selectbox(
             "Deney filtresi",
             ["Tümü", "Deney 2", "Deney 3"],
             key="experiment_filter",
+            disabled=demo_active,
         )
         experiment = {"Tümü": None, "Deney 2": 2, "Deney 3": 3}[experiment_label]
         participants = catalog.participants(experiment)
-        participant = st.selectbox("Katılımcı", participants, key="participant_select")
+        participant = st.selectbox(
+            "Katılımcı",
+            participants,
+            key="participant_select",
+            disabled=demo_active,
+        )
         options = catalog.recording_options(participant)
         public_ids = [option.public_id for option in options]
         selected_public_id = st.selectbox(
-            "Kayıt", public_ids, key="recording_select"
+            "Kayıt",
+            public_ids,
+            key="recording_select",
+            disabled=demo_active,
         )
         canonical_id = next(
             option.canonical_id for option in options if option.public_id == selected_public_id
         )
-        controller = _ensure_controller(catalog, participant, canonical_id)
+        controller = _ensure_controller(
+            catalog,
+            participant,
+            canonical_id,
+            reset_analysis=not demo_active,
+        )
+        if active_scenario is not None and resolved is not None and (
+            scenario_changed
+            or controller.recording.recording_id != resolved.canonical_recording_id
+        ):
+            apply_resolved_scenario(controller, resolved)
+            st.session_state["timeline_slider"] = controller.cursor_index
+            st.session_state["demo_applied_scenario_id"] = selected_scenario_id
         speed = float(
             st.select_slider(
                 "Oynatma hızı",
@@ -123,7 +275,14 @@ def _render_sidebar(
         if analysis_mode:
             st.warning(ANALYSIS_WARNING)
         st.caption("Kayıtlar gizliliği koruyan opak kimliklerle gösterilir.")
-    return controller, speed
+    return controller, speed, active_scenario
+
+
+def _render_scenario_banner(scenario: dict[str, Any] | None) -> None:
+    if scenario is None:
+        return
+    st.info(f"**{scenario['title']}**\n\n{scenario['description']}")
+    st.caption(SCENARIO_BANNER_DISCLAIMER)
 
 
 def _render_state_card(view: dict[str, Any]) -> None:
@@ -191,12 +350,14 @@ def _render_replay_panel(
     controller: ReplayController,
     speed: float,
     settings: dict[str, Any],
+    active_scenario: dict[str, Any] | None,
 ) -> None:
     interval = playback_interval_seconds(speed)
 
     @st.fragment(run_every=interval if controller.playing else None)
     def replay_fragment() -> None:
         active: ReplayController = st.session_state["replay_controller"]
+        _render_scenario_banner(active_scenario)
         if active.playing:
             now = time.monotonic()
             last_tick = float(st.session_state.get("autoplay_last_tick", now))
@@ -277,18 +438,32 @@ def _render_replay_panel(
     replay_fragment()
 
 
-def render_app(catalog: ReplayCatalog, settings: dict[str, Any]) -> None:
+def render_app(
+    catalog: ReplayCatalog,
+    settings: dict[str, Any],
+    demo_manifest: dict[str, Any] | None = None,
+    *,
+    demo_unavailable: bool = False,
+) -> None:
     """Render the page from a verified catalog; safe to call from AppTest."""
     st.set_page_config(page_title=settings["page_title"], layout="wide")
     _render_identity_banner(settings["page_title"])
-    controller, speed = _render_sidebar(catalog, settings)
-    _render_replay_panel(controller, speed, settings)
+    controller, speed, active_scenario = _render_sidebar(
+        catalog,
+        settings,
+        demo_manifest,
+        demo_unavailable=demo_unavailable,
+    )
+    _render_replay_panel(controller, speed, settings, active_scenario)
 
 
 def main() -> None:
     """Load verified sources and render; importing this module does not execute it."""
     config_path = os.environ.get("BBBD_CONFIG_PATH", "configs/default.yaml")
     ui_config_path = os.environ.get("BBBD_REPLAY_UI_CONFIG", "configs/replay_ui.yaml")
+    demo_config_path = os.environ.get(
+        "BBBD_REPLAY_DEMO_CONFIG", "configs/replay_demo_scenarios.yaml"
+    )
     try:
         settings = load_replay_ui_config(ui_config_path)
         catalog = _load_catalog(config_path)
@@ -300,7 +475,18 @@ def main() -> None:
         st.error("Doğrulanmış çevrimdışı kayıt kaynakları yüklenemedi. Arayüz başlatılmadı.")
         st.caption(f"Hata türü: {type(error).__name__}")
         return
-    render_app(catalog, settings)
+    demo_manifest = None
+    demo_unavailable = False
+    try:
+        demo_manifest = _load_demo_manifest(config_path, demo_config_path)
+    except Exception:
+        demo_unavailable = True
+    render_app(
+        catalog,
+        settings,
+        demo_manifest,
+        demo_unavailable=demo_unavailable,
+    )
 
 
 if __name__ == "__main__":

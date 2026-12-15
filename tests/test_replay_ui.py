@@ -389,12 +389,15 @@ def test_streamlit_app_smoke_renders_without_exception():
     ).run(timeout=60)
     assert not list(test.exception)
     assert test.title[0].value == "EEG Dikkat Durumu — Çevrimdışı Kayıt Oynatma"
-    assert len(test.selectbox) >= 3
+    assert len(test.selectbox) >= 4
     assert test.toggle[0].value is False
-    assert test.selectbox[0].label == "Deney filtresi"
-    assert "Tümü" in test.selectbox[0].options
-    assert test.selectbox[1].label == "Katılımcı"
-    assert test.selectbox[2].label == "Kayıt"
+    assert test.selectbox[0].label == "Demo senaryosu"
+    assert "Serbest kayıt seçimi" in test.selectbox[0].options
+    assert "Analiz: tahmin sınırlılığı örneği" not in test.selectbox[0].options
+    assert test.selectbox[1].label == "Deney filtresi"
+    assert "Tümü" in test.selectbox[1].options
+    assert test.selectbox[2].label == "Katılımcı"
+    assert test.selectbox[3].label == "Kayıt"
     assert not any(metric.label == "Gerçek kayıt etiketi" for metric in test.metric)
     public_text = " ".join(
         str(getattr(element, "value", ""))
@@ -408,7 +411,7 @@ def test_streamlit_app_smoke_renders_without_exception():
     assert "EEG Attention State — Offline Replay" not in public_text
     assert "distracted_dual_task" not in public_text
     assert "ses-01" not in public_text and "ses-02" not in public_text
-    assert all("ses-" not in str(option) for option in test.selectbox[2].options)
+    assert all("ses-" not in str(option) for option in test.selectbox[3].options)
     forbidden_user_text = ("All", "likelihood", "signal", "event", "vote pattern", "temporary alarm")
     assert not any(value.casefold() in public_text.casefold() for value in forbidden_user_text)
     button_labels = {button.label for button in test.button}
@@ -417,9 +420,62 @@ def test_streamlit_app_smoke_renders_without_exception():
     play.click().run(timeout=20)
     pause = next(button for button in test.button if button.label == "⏸ Duraklat")
     pause.click().run(timeout=20)
+    test.selectbox[0].select("Süreklilik gösteren dikkat azalması").run(timeout=20)
+    assert not list(test.exception)
+    assert test.toggle[0].value is False
+    assert test.selectbox[1].value == "Deney 2"
+    assert test.selectbox[2].value == "exp2_sub-01"
+    assert test.selectbox[3].value == "replay-recording-2ea48da8264a8aa6"
+    assert any(
+        metric.label == "Mevcut / toplam pencere" and metric.value == "8 / 91"
+        for metric in test.metric
+    )
+    scenario_text = " ".join(
+        str(getattr(element, "value", ""))
+        for collection in (test.info, test.caption)
+        for element in collection
+    )
+    assert "Süreklilik gösteren dikkat azalması" in scenario_text
+    assert "model performansı veya genellenebilir başarı örneği değildir" in scenario_text
+    test.selectbox[0].select("Serbest kayıt seçimi").run(timeout=20)
+    assert test.selectbox[0].value == "free_selection"
     test.toggle[0].set_value(True).run(timeout=20)
+    assert not list(test.exception)
+    assert "Analiz: tahmin sınırlılığı örneği" in test.selectbox[0].options
+    test.selectbox[0].select("Analiz: tahmin sınırlılığı örneği").run(timeout=20)
     assert not list(test.exception)
     assert any(metric.label == "Gerçek kayıt etiketi" for metric in test.metric)
     assert any(metric.value in {"Dikkatli", "Dikkati dağılmış — ikili görev"} for metric in test.metric)
     assert any(subheader.value == "Gerçek kayıt etiketi" for subheader in test.subheader)
     assert any(metric.label == "Sonuç" and metric.value in {"Doğru", "Yanlış"} for metric in test.metric)
+    test.toggle[0].set_value(False).run(timeout=20)
+    assert not list(test.exception)
+    assert test.selectbox[0].value == "free_selection"
+    assert "Analiz: tahmin sınırlılığı örneği" not in test.selectbox[0].options
+    assert not any(metric.label == "Gerçek kayıt etiketi" for metric in test.metric)
+
+
+def test_invalid_demo_manifest_disables_only_presets_and_keeps_free_replay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setenv(
+        "BBBD_REPLAY_DEMO_CONFIG", str(tmp_path / "missing-demo-manifest.yaml")
+    )
+    test = AppTest.from_file(
+        "app/offline_replay_app.py",
+        default_timeout=60,
+    ).run(timeout=60)
+    assert not list(test.exception)
+    assert test.selectbox[0].label == "Demo senaryosu"
+    assert test.selectbox[0].value == "free_selection"
+    assert test.selectbox[0].options == ["Serbest kayıt seçimi"]
+    assert test.selectbox[0].disabled is True
+    assert any(
+        warning.value
+        == "Demo senaryoları doğrulanamadı; serbest kayıt seçimi kullanılabilir."
+        for warning in test.warning
+    )
+    assert test.selectbox[1].label == "Deney filtresi"
+    assert test.selectbox[1].disabled is False

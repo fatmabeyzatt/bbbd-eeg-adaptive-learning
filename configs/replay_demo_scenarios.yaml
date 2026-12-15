@@ -1,0 +1,109 @@
+schema_version: 1
+generation_protocol_version: offline_replay_demo_scenarios_v1
+source_binding:
+  offline_replay_config_sha256: 3d8788eb941a1470094c2241b1d41b7e336e2eff23c2d938d424a9d4551d906b
+  offline_replay_run_signature: ee7cf9a56804bf7f030153d4a567e160db1ffd4af98007c40aa40751ff6b862d
+  completion_marker_sha256: 999141b29118d497dbc9e939c0b107e74c9b1c9c5323974ad7c62c4791750d18
+  full_temporal_predictions_sha256: 98e28bc2e424257f00d6fc8a1d307162a1fa2addb251c598854e01c7ec524c27
+  uncertainty_predictions_sha256: 6d65d7e9b189842d2e9536a84442b5b48fbfd9bb960de6404ca01e1c8ebda338
+canonical_ordering:
+- outer_fold
+- participant_id
+- public_recording_id
+- start_sample
+- window_id
+minimum_history_windows: 5
+duplicate_target_policy: reject
+scenarios:
+- scenario_id: normal_context
+  title: Dengeli gösterge örneği
+  description: Dengeli temporal göstergelerin görüldüğü ilk uygun canonical pencere.
+  visibility: public
+  participant_id: exp2_sub-01
+  outer_fold: 0
+  public_recording_id: replay-recording-4ddab56289c62d10
+  event_number: 6
+  event_count: 193
+  recording_relative_seconds: 10.0
+  expected_temporal_state: NORMAL
+  expected_alarm_active: false
+  expected_guidance_present: false
+  expected_disagreement: false
+  analysis_required: false
+- scenario_id: watch_context
+  title: İzleme durumu örneği
+  description: İzleme durumunun görüldüğü ilk uygun canonical pencere.
+  visibility: public
+  participant_id: exp2_sub-01
+  outer_fold: 0
+  public_recording_id: replay-recording-2ea48da8264a8aa6
+  event_number: 6
+  event_count: 91
+  recording_relative_seconds: 10.0
+  expected_temporal_state: WATCH
+  expected_alarm_active: false
+  expected_guidance_present: false
+  expected_disagreement: false
+  analysis_required: false
+- scenario_id: sustained_guidance
+  title: Süreklilik gösteren dikkat azalması
+  description: Sustained durum ve prototip guidance mesajının birlikte görüldüğü ilk uygun pencere.
+  visibility: public
+  participant_id: exp2_sub-01
+  outer_fold: 0
+  public_recording_id: replay-recording-2ea48da8264a8aa6
+  event_number: 8
+  event_count: 91
+  recording_relative_seconds: 14.0
+  expected_temporal_state: SUSTAINED_DISTRACTION
+  expected_alarm_active: true
+  expected_guidance_present: true
+  expected_disagreement: false
+  analysis_required: false
+- scenario_id: recovery_context
+  title: Toparlanma durumu örneği
+  description: Aynı kayıttaki sustained durumdan sonra gelen ilk uygun toparlanma penceresi.
+  visibility: public
+  participant_id: exp2_sub-01
+  outer_fold: 0
+  public_recording_id: replay-recording-4e3e49403f2b271d
+  event_number: 71
+  event_count: 74
+  recording_relative_seconds: 140.0
+  expected_temporal_state: RECOVERY
+  expected_alarm_active: true
+  expected_guidance_present: false
+  expected_disagreement: false
+  analysis_required: false
+- scenario_id: model_disagreement
+  title: Model uyuşmazlığı örneği
+  description: Model oylarının uyuşmadığı ilk uygun canonical pencere.
+  visibility: public
+  participant_id: exp2_sub-01
+  outer_fold: 0
+  public_recording_id: replay-recording-2ea48da8264a8aa6
+  event_number: 12
+  event_count: 91
+  recording_relative_seconds: 22.0
+  expected_temporal_state: SUSTAINED_DISTRACTION
+  expected_alarm_active: true
+  expected_guidance_present: true
+  expected_disagreement: true
+  analysis_required: false
+- scenario_id: analysis_prediction_limit
+  title: 'Analiz: tahmin sınırlılığı örneği'
+  description: Anlık LR tahmini ile kayıt etiketinin eşleşmediği ilk uygun canonical pencere.
+  visibility: analysis_only
+  participant_id: exp2_sub-01
+  outer_fold: 0
+  public_recording_id: replay-recording-2ea48da8264a8aa6
+  event_number: 10
+  event_count: 91
+  recording_relative_seconds: 18.0
+  expected_temporal_state: SUSTAINED_DISTRACTION
+  expected_alarm_active: true
+  expected_guidance_present: true
+  expected_disagreement: false
+  analysis_required: true
+  expected_prediction_match: false
+manifest_config_sha256: 4eb392daf41d5ff943de2cd5bc6028df4fa2077de692ee76b60de3f38d6619fd

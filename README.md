@@ -71,6 +71,12 @@ Headless kaynak ve görünüm kontrolü:
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py --check
 ```
 
+Deterministik demo senaryosu manifestini salt okunur doğrulama:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\20_prepare_replay_demo_scenarios.py --verify
+```
+
 Yalnız localhost üzerinde başlatma:
 
 ```powershell
@@ -78,7 +84,17 @@ Yalnız localhost üzerinde başlatma:
 ```
 
 Arayüz varsayılan olarak `http://127.0.0.1:8501` adresini kullanır. Kapatmak için
-terminalde `Ctrl+C` kullanılır. Streamlit mevcut temel bağımlılıklara dahildir.
+terminalde `Ctrl+C` kullanılır. Sidebar'daki `Demo senaryosu` menüsü canonical sırada
+bulunan, performansa göre seçilmemiş sunum kısayolları sağlar. Normal katılımcı ve kayıt
+seçimine dönmek için `Serbest kayıt seçimi` kullanılır. Tahmin sınırlılığı senaryosu
+yalnız analysis mode açıkken görünür; analysis mode kapanınca güvenli biçimde temizlenir.
+Public senaryolar etiket kullanmadan seçilir ve varsayılan görünüm ground truth içermez.
+Streamlit mevcut temel bağımlılıklara dahildir.
+
+Bu senaryolar bilimsel örneklem, model başarısı veya canlı EEG doğrulaması değildir.
+Canonical-first seçim modeli, threshold'u, guidance kuralını ya da replay sırasını
+değiştirmez. BBBD etiketleri recording boyunca sabittir; analysis-only hata örneği yalnız
+arayüzde görünür bir sınırlılığı açıklamak içindir.
 
 ## Bilimsel sınırlılıklar
 

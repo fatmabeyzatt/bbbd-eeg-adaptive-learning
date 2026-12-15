@@ -626,3 +626,31 @@ The four authoritative states remain `NORMAL`, `WATCH`, `SUSTAINED_DISTRACTION`,
 `RECOVERY`. Entropy, margin, and the three model votes are descriptive only. Guidance is
 shown only for `SUSTAINED_DISTRACTION` and remains an unvalidated prototype interaction,
 not an educational or medical intervention.
+
+### Provenance-bound replay demo scenarios
+
+Six UI shortcuts are generated from the verified replay catalog with a fixed
+canonical-first protocol: outer fold, participant ID, public opaque recording ID, start
+sample, and window ID. Every target has at least five preceding windows so the chart has
+presentation context. The five public rules use no label or condition: they select the
+first eligible `NORMAL`, `WATCH`, sustained-with-guidance, post-sustained `RECOVERY`, and
+model-disagreement event. They are not chosen by performance, probability, participant
+quality, or any best/worst ranking.
+
+The sixth rule demonstrates a visible prediction limitation and is strictly
+analysis-only. It selects the first canonical event where the instantaneous LR class and
+recording label differ, without ranking error magnitude or participant performance. The
+manifest records only `analysis_required: true` and `expected_prediction_match: false`;
+it stores no label value, condition, or canonical recording key. Public APIs and UI state
+exclude this row while analysis mode is off, and stale session state fails closed to free
+selection.
+
+The deterministic YAML manifest is bound to the offline replay config hash, replay run
+signature, completion marker, full temporal prediction hash, and uncertainty prediction
+hash. Build uses same-directory flush/fsync plus atomic replacement; a valid existing
+manifest is verified without a byte or mtime change. Stale or invalid presets do not stop
+free replay. Scenario application stops playback and seeks the stored public target but
+does not alter prediction values, thresholds, temporal state, guidance, or chart future
+visibility. These scenarios are presentation aids, not a scientific sample, live EEG
+validation, or evidence that constant BBBD recording labels describe within-recording
+attention transitions.

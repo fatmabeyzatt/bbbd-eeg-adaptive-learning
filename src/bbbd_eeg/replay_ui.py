@@ -8,7 +8,7 @@ from functools import lru_cache
 import hashlib
 from pathlib import Path
 import time
-from typing import Any, Mapping
+from typing import Any, Iterator, Mapping
 
 import matplotlib
 matplotlib.use("Agg")
@@ -232,6 +232,29 @@ class ReplayCatalog:
         # build_replay_recording creates new event dictionaries, so browser sessions never
         # share mutable cursor/event state through the global catalog cache.
         return build_replay_recording(self._table, canonical_id)
+
+    def canonical_recordings(
+        self,
+    ) -> Iterator[tuple[RecordingOption, ReplayRecording]]:
+        """Yield recordings in fold/participant/public-ID canonical order."""
+        grouped: list[
+            tuple[tuple[int, str, str], str, pd.DataFrame]
+        ] = []
+        for canonical_id, rows in self._table.groupby("recording_id", sort=False):
+            canonical = str(canonical_id)
+            first = build_replay_recording(rows.iloc[:1], canonical)
+            public_id = str(
+                first.events[0].as_dict(analysis_mode=False)["recording_id"]
+            )
+            key = (first.outer_fold, first.participant_id, public_id)
+            grouped.append((key, canonical, rows))
+        for (_, _, public_id), canonical, rows in sorted(
+            grouped, key=lambda item: item[0]
+        ):
+            yield (
+                RecordingOption(public_id=public_id, canonical_id=canonical),
+                build_replay_recording(rows, canonical),
+            )
 
 
 def find_sustained_manual_target(

@@ -220,3 +220,22 @@ işaretlenecek ve doğrulama olmadan sonuç iddiasında kullanılmayacaktır.
 - The interface retains all four authoritative states and fixed guidance mapping. It
   introduces no uncertainty threshold, majority-vote override, notification policy, or
   claim of live/clinical attention measurement.
+
+## Deterministic replay demo scenario decision
+
+- Demo scenarios are presentation shortcuts, not scientific samples or examples of
+  model performance. They are not ranked by participant performance, probability,
+  balanced accuracy, AUC, error magnitude, or any best/worst criterion.
+- Public scenarios use only label-free temporal state, alarm, guidance, disagreement,
+  canonical order, public participant code, and opaque recording identity. Selection is
+  canonical-first by outer fold, participant, opaque recording ID, start sample, and
+  window ID, with at least five preceding windows for visible history.
+- The prediction-limitation scenario may use label agreement only as an analysis-only
+  eligibility rule. Its manifest stores neither label value nor condition/private
+  recording identity; it is removed from available UI state when analysis mode is off.
+- The manifest is bound to the verified replay config/run signature, completion marker,
+  temporal predictions, and uncertainty predictions. A stale or altered manifest
+  disables only presets; free replay remains available with a safe message.
+- Scenario selection never changes the model, threshold, temporal configuration,
+  prediction, guidance mapping, or future-data visibility. It is not evidence of live
+  EEG validity or within-recording ground-truth attention transitions.

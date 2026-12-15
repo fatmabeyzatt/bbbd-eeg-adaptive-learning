@@ -11,6 +11,11 @@ from typing import Any
 
 from bbbd_eeg.config import load_config
 from bbbd_eeg.evaluation_checkpoint import file_sha256
+from bbbd_eeg.replay_demo import (
+    build_source_binding,
+    load_demo_manifest,
+    visible_scenarios,
+)
 from bbbd_eeg.replay_ui import (
     EXPECTED_REPLAY_CONFIG_SHA256,
     EXPECTED_REPLAY_RUN_SIGNATURE,
@@ -37,6 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", default="configs/default.yaml")
     parser.add_argument("--ui-config", default="configs/replay_ui.yaml")
     parser.add_argument(
+        "--demo-config", default="configs/replay_demo_scenarios.yaml"
+    )
+    parser.add_argument(
         "--check", action="store_true",
         help="Kaynakları ve label-safe view-model'i server başlatmadan doğrula.",
     )
@@ -54,7 +62,11 @@ def _contains_forbidden_public_label(payload: Any) -> bool:
     return False
 
 
-def run_headless_check(config_path: str, ui_config_path: str) -> dict[str, Any]:
+def run_headless_check(
+    config_path: str,
+    ui_config_path: str,
+    demo_config_path: str = "configs/replay_demo_scenarios.yaml",
+) -> dict[str, Any]:
     """Exercise real verified sources without fitting, writing, or starting Streamlit."""
     config = load_config(config_path)
     ui_settings = load_replay_ui_config(ui_config_path)
@@ -115,6 +127,19 @@ def run_headless_check(config_path: str, ui_config_path: str) -> dict[str, Any]:
         catalog,
         theme=ui_settings["theme"],
     )
+    demo_binding = build_source_binding(config, catalog)
+    demo_manifest, demo_eligibility = load_demo_manifest(
+        demo_config_path,
+        catalog=catalog,
+        source_binding=demo_binding,
+        require_reproducible=True,
+    )
+    public_scenarios = visible_scenarios(demo_manifest, analysis_mode=False)
+    analysis_scenarios = visible_scenarios(demo_manifest, analysis_mode=True)
+    if len(public_scenarios) != 5 or len(analysis_scenarios) != 6:
+        raise RuntimeError("Demo scenario public/analysis görünürlüğü geçersiz.")
+    if _contains_forbidden_public_label(public_scenarios):
+        raise RuntimeError("Public demo scenario listesi label alanı içeriyor.")
     return {
         "status": "UI_CHECK_OK",
         "participant_count": catalog.participant_count,
@@ -122,6 +147,11 @@ def run_headless_check(config_path: str, ui_config_path: str) -> dict[str, Any]:
         "canonical_row_count": catalog.row_count,
         "checked_recordings": checked,
         "sustained_manual_target": sustained_target,
+        "demo_scenario_count": len(analysis_scenarios),
+        "public_demo_scenario_count": len(public_scenarios),
+        "demo_manifest_config_sha256": demo_manifest["manifest_config_sha256"],
+        "demo_manifest_sha256": file_sha256(demo_config_path),
+        "demo_eligibility_counts": demo_eligibility,
         "analysis_mode_default": ui_settings["analysis_mode_default"],
         "config_sha256": catalog.config_sha256,
         "run_signature": catalog.run_signature,
@@ -137,7 +167,11 @@ def run_headless_check(config_path: str, ui_config_path: str) -> dict[str, Any]:
     }
 
 
-def launch_streamlit(config_path: str, ui_config_path: str) -> int:
+def launch_streamlit(
+    config_path: str,
+    ui_config_path: str,
+    demo_config_path: str,
+) -> int:
     """Start localhost-only Streamlit in-process, without a shell or orphan child."""
     from streamlit.web import cli as streamlit_cli
 
@@ -160,6 +194,7 @@ def launch_streamlit(config_path: str, ui_config_path: str) -> int:
     ]
     os.environ["BBBD_CONFIG_PATH"] = str(Path(config_path))
     os.environ["BBBD_REPLAY_UI_CONFIG"] = str(Path(ui_config_path))
+    os.environ["BBBD_REPLAY_DEMO_CONFIG"] = str(Path(demo_config_path))
     print(f"Offline replay UI: http://{host}:{port}")
     previous_directory = Path.cwd()
     try:
@@ -185,10 +220,12 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.check:
-            result = run_headless_check(args.config, args.ui_config)
+            result = run_headless_check(
+                args.config, args.ui_config, args.demo_config
+            )
             print(json.dumps(result, ensure_ascii=False, sort_keys=True))
             return 0
-        return launch_streamlit(args.config, args.ui_config)
+        return launch_streamlit(args.config, args.ui_config, args.demo_config)
     except (OSError, KeyError, TypeError, ValueError, RuntimeError) as error:
         parser.exit(1, f"HATA: {type(error).__name__}: {error}\n")
 
