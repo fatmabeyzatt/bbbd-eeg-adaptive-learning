@@ -196,10 +196,21 @@ Scriptler `scripts/` altında numara sırasıyla çalıştırılır. Uzun işler
 | `19_run_offline_replay_ui.py` | Yerel Streamlit replay arayüzünü doğrular veya başlatır. |
 | `20_prepare_replay_demo_scenarios.py` | Deterministik demo senaryolarını hazırlar veya doğrular. |
 
-`04_train_base_models.py`, `05_train_ensemble.py`, `06_evaluate_models.py` ve
-`07_run_realtime_simulation.py` ilk proje iskeletinden kalan yer tutuculardır ve
-çalıştırıldığında `NotImplementedError` verir; ilgili işler yukarıdaki numaralı
-scriptlerle yapılmıştır.
+Numaralandırmada aynı numarayı taşıyan birden fazla script ve boşluklar vardır;
+geçmiş commit ve belgelerdeki referansları bozmamak için scriptler yeniden
+adlandırılmamıştır. İlk proje iskeletinden kalan ve yalnız `NotImplementedError`
+veren dört yer tutucu script kaldırılmıştır:
+
+- `04_train_base_models.py`, `06_evaluate_models.py`: Temel model eğitimi ve
+  değerlendirme `06_run_model_pilot.py`, `07_run_nested_benchmark.py`,
+  `08_run_full_loso.py` ve `10_run_full_calibration.py` ile yapılmaktadır.
+- `05_train_ensemble.py`: Soft voting `11_run_soft_voting_pilot.py` ve
+  `12_run_full_soft_voting.py` ile yapılmaktadır. Stacking yapılmamıştır (gelecek
+  çalışma).
+- `07_run_realtime_simulation.py`: Önceden hesaplanmış tahminlerin oynatılması
+  `18_run_offline_replay_pilot.py` ve `19_run_offline_replay_ui.py` ile yapılmaktadır.
+  Ham EEG'nin 128 örnek/s hızında akış olarak işlenmesi uygulanmamıştır (gelecek
+  çalışma).
 
 ## Offline Attention Replay arayüzü
 

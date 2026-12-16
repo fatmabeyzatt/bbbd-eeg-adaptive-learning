@@ -187,8 +187,8 @@ yazıyorum.
 - Dokümantasyonu (README, lisans, veri atfı) projenin sonuna bırakmak yerine her
   aşamayla birlikte güncellerdim.
 - Proje iskeletindeki yer tutucu scriptleri (`04_train_base_models.py` gibi)
-  gerçek scriptler geldikçe kaldırır veya yönlendirirdim; numaralandırma zamanla
-  karıştı.
+  gerçek scriptler geldikçe kaldırırdım. Ben bunları ancak en sonda temizledim ve
+  o zamana kadar numaralandırma karışmıştı.
 - Pilot ve tam koşuların ortak altyapısını daha erken tek bir modülde toplardım;
   her aşama için benzer checkpoint kodu tekrar yazıldı.
 - Katılımcıya özgü kalibrasyon veya kısa bir kişisel ısınma kaydı gibi,

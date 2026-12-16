@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "BBBD EEG verisiyle dikkat eğilimi analizi ve uyarlanabilir içerik sunumu araştırma prototipi"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Araştırma amaçlı; lisans daha sonra belirlenecektir." }
+license = { text = "MIT" }
 authors = [{ name = "TEKNOFEST Proje Ekibi" }]
 dependencies = [
   "numpy",
