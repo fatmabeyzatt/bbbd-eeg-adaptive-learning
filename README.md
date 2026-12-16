@@ -1,6 +1,6 @@
 # EEG Tabanlı Bilişsel Durum Analizi ve Uyarlanabilir Öğrenme Modeli
 
-[![tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml)
+[![tests](https://github.com/fatmabeyzatt/bbbd-eeg-adaptive-learning/actions/workflows/tests.yml/badge.svg)](https://github.com/fatmabeyzatt/bbbd-eeg-adaptive-learning/actions/workflows/tests.yml)
 
 **English version:** [README_en.md](README_en.md)
 

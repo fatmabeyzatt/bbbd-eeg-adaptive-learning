@@ -1,6 +1,6 @@
 # EEG-Based Cognitive State Analysis and Adaptive Learning Model
 
-[![tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml)
+[![tests](https://github.com/fatmabeyzatt/bbbd-eeg-adaptive-learning/actions/workflows/tests.yml/badge.svg)](https://github.com/fatmabeyzatt/bbbd-eeg-adaptive-learning/actions/workflows/tests.yml)
 
 **Türkçe sürüm:** [README.md](README.md)
 
