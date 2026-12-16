@@ -1,5 +1,7 @@
 # EEG Tabanlı Bilişsel Durum Analizi ve Uyarlanabilir Öğrenme Modeli
 
+[![tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml)
+
 **English version:** [README_en.md](README_en.md)
 
 > **Durum:** Araştırma prototipi tamamlandı. BBBD Deney 2 ve 3 için veri doğrulama,
@@ -324,6 +326,13 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py --check
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py
 ```
+
+**Testler ve CI:** GitHub Actions (`.github/workflows/tests.yml`) her push'ta Windows
+üzerinde Python 3.13 ile testleri çalıştırır. CI ortamında BBBD verisi ve pipeline
+çıktıları bulunmadığından, bu dosyaları okuyan 15 entegrasyon testi
+`requires_outputs` işaretiyle açık bir nedenle atlanır; CI veri gerektirmeyen
+testleri çalıştırır. Tam paket (460 test), veri ve pipeline çıktıları olan yerel
+ortamda çalıştırılır.
 
 Bilgisayara özel yollar `configs/local.example.yaml` örnek alınarak
 `configs/local.yaml` içine yazılır (bu dosya repoya eklenmez). Geliştirme ortamının

@@ -123,6 +123,7 @@ def test_fold_marker_ensemble_hash_mismatch_is_rejected(tmp_path: Path) -> None:
         module._read_fold_metrics(tmp_path, 0, marker_hash, "signature")
 
 
+@pytest.mark.requires_outputs("outputs/checkpoints/full_soft_voting_complete.json")
 def test_real_fold_sources_produce_290_deterministic_rows() -> None:
     config = load_config()
     first, first_payload, first_provenance = module.build_canonical_source(config)
@@ -139,6 +140,7 @@ def test_real_fold_sources_produce_290_deterministic_rows() -> None:
     assert first_provenance["summary_crosscheck"]["mean_count_checked"] == 60
 
 
+@pytest.mark.requires_outputs("outputs/checkpoints/full_soft_voting_complete.json")
 def test_selected_crosscheck_detects_scientific_mismatch(tmp_path: Path) -> None:
     config = load_config()
     canonical, _, _ = module.build_canonical_source(config)
@@ -219,6 +221,7 @@ def test_primary_interpretation_does_not_claim_superiority_when_ci_contains_zero
     assert "güvenilir Brier üstünlüğü gösterilmedi" in module._primary_statement(row)
 
 
+@pytest.mark.requires_outputs("outputs/checkpoints/full_soft_voting_complete.json")
 def test_plan_reports_verified_sources_and_no_fit_or_write() -> None:
     plan = module.validate_bootstrap_plan(load_config())
     assert plan["status"] == "PLAN_VALID"
@@ -254,6 +257,7 @@ def test_markerless_cleanup_is_explicit(tmp_path: Path, monkeypatch: pytest.Monk
     assert unrelated.read_text(encoding="utf-8") == "keep"
 
 
+@pytest.mark.requires_outputs("outputs/checkpoints/full_soft_voting_complete.json")
 def test_source_files_are_not_modified_by_canonical_build() -> None:
     config = load_config()
     settings = config["soft_voting_bootstrap"]

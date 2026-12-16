@@ -174,6 +174,7 @@ def test_outer_training_window_in_predictions_is_rejected(tmp_path: Path) -> Non
         )
 
 
+@pytest.mark.requires_outputs("outputs/features/features.csv")
 def test_verified_checkpoint_skips_model_loading(monkeypatch: pytest.MonkeyPatch) -> None:
     config = load_config("configs/default.yaml")
     marker = {"test_participant_key": "exp2_sub-01"}
@@ -206,6 +207,7 @@ def test_source_hash_mismatch_is_rejected(tmp_path: Path) -> None:
         source_hashes(settings)
 
 
+@pytest.mark.requires_outputs("outputs/features/features.csv")
 def test_finalization_requires_all_58_valid_checkpoints(tmp_path: Path) -> None:
     config = load_config("configs/default.yaml")
     full = deepcopy(config["full_loso"])

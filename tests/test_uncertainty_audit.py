@@ -88,6 +88,7 @@ def test_markerless_cleanup_preserves_unrelated(tmp_path,monkeypatch):
         if k!="complete":p.write_text("stale")
     assert len(m.cleanup_markerless())==8 and keep.read_text()=="keep"
 
+@pytest.mark.requires_outputs("outputs/predictions/full_soft_voting_predictions.csv")
 def test_real_plan_alignment_counts_and_no_fit():
     result=m.validate_plan(load_config())
     assert result["source_predictions"]==81152 and result["participants"]==58
@@ -98,21 +99,25 @@ def test_module_has_no_fit_or_threshold_optimization_path():
     source=Path(m.__file__).read_text(encoding="utf-8")
     assert ".fit(" not in source and "GridSearch" not in source and "optimize" not in source
 
+@pytest.mark.requires_outputs("outputs/predictions/full_soft_voting_predictions.csv")
 def test_source_hashes_are_read_only():
     s=load_config()["uncertainty_audit"]
     paths=[Path(s["prediction_source"]),Path(s["feature_source"]),Path(s["full_calibration_predictions"]),*m.SOURCE_PATHS.values()]
     before={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths};m._source_hashes(s)
     assert before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 
+@pytest.mark.requires_outputs("outputs/predictions/full_soft_voting_predictions.csv")
 def test_source_hash_mismatch_is_rejected():
     s=deepcopy(load_config()["uncertainty_audit"]);s["prediction_source_sha256"]="0"*64
     with pytest.raises(Exception,match="SOURCE_HASH_MISMATCH"):m._source_hashes(s)
 
+@pytest.mark.requires_outputs("outputs/predictions/full_soft_voting_predictions.csv")
 def test_corrupt_checkpoint_signature_is_rejected(tmp_path,monkeypatch):
     paths={k:tmp_path/v.name for k,v in m._paths().items()};monkeypatch.setattr(m,"_paths",lambda:paths)
     paths["complete"].write_text('{"run_signature":"wrong"}',encoding="utf-8")
     with pytest.raises(Exception,match="SIGNATURE_MISMATCH"):m.verify_complete(load_config(),{})
 
+@pytest.mark.requires_outputs("outputs/predictions/full_soft_voting_predictions.csv")
 def test_valid_checkpoint_returns_without_recomputation(monkeypatch):
     monkeypatch.setattr(m,"participant_metrics",lambda *_:pytest.fail("must not recompute"))
     result=m.run_audit(load_config(),True)

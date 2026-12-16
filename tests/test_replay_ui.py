@@ -361,6 +361,11 @@ def test_view_model_mutation_does_not_affect_another_session():
     assert second["state"]["label"] == STATE_PRESENTATION["NORMAL"]["label"]
 
 
+@pytest.mark.requires_outputs(
+    "outputs/checkpoints/full_calibration_complete.json",
+    "outputs/checkpoints/uncertainty_audit_complete.json",
+    "outputs/checkpoints/full_temporal_complete.json",
+)
 def test_verified_catalog_has_public_sustained_manual_target():
     target = find_sustained_manual_target(
         load_verified_catalog(), theme=_settings()["theme"]
@@ -380,6 +385,11 @@ def test_analysis_card_is_rendered_before_probability_chart():
     assert panel.index("_render_analysis(view)") < panel.index("build_chart_model(")
 
 
+@pytest.mark.requires_outputs(
+    "outputs/checkpoints/full_calibration_complete.json",
+    "outputs/checkpoints/uncertainty_audit_complete.json",
+    "outputs/checkpoints/full_temporal_complete.json",
+)
 def test_streamlit_app_smoke_renders_without_exception():
     from streamlit.testing.v1 import AppTest
 
@@ -455,6 +465,11 @@ def test_streamlit_app_smoke_renders_without_exception():
     assert not any(metric.label == "Gerçek kayıt etiketi" for metric in test.metric)
 
 
+@pytest.mark.requires_outputs(
+    "outputs/checkpoints/full_calibration_complete.json",
+    "outputs/checkpoints/uncertainty_audit_complete.json",
+    "outputs/checkpoints/full_temporal_complete.json",
+)
 def test_invalid_demo_manifest_disables_only_presets_and_keeps_free_replay(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

@@ -1,5 +1,7 @@
 # EEG-Based Cognitive State Analysis and Adaptive Learning Model
 
+[![tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml)
+
 **Türkçe sürüm:** [README.md](README.md)
 
 > **Status:** Research prototype, phase 1 complete. For BBBD Experiments 2 and 3 the
@@ -327,6 +329,12 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py --check
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py
 ```
+
+**Tests and CI:** GitHub Actions (`.github/workflows/tests.yml`) runs the tests on
+Windows with Python 3.13 on every push. The BBBD data and pipeline outputs are not
+available in CI, so the 15 integration tests that read them are marked with
+`requires_outputs` and skipped with an explicit reason; CI runs the tests that need
+no data. The full suite (460 tests) runs locally with the data and pipeline outputs.
 
 Machine-specific paths go into `configs/local.yaml`, using
 `configs/local.example.yaml` as a template (this file is not committed). Setting up
