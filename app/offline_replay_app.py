@@ -35,10 +35,25 @@ from bbbd_eeg.replay_ui import (
     build_chart_model,
     build_event_view_model,
     create_probability_figure,
+    full_sources_available,
+    load_demo_catalog,
     load_replay_ui_config,
     load_verified_catalog,
     playback_interval_seconds,
     source_cache_identity,
+)
+from bbbd_eeg.demo_bundle import demo_source_binding
+
+DATA_MODE_ENV = "BBBD_REPLAY_DATA"
+DEMO_BUNDLE_ENV = "BBBD_DEMO_BUNDLE_DIR"
+ONLINE_DEMO_BANNER = (
+    "Örnek alt küme ile çalışan çevrim içi demo; önceden hesaplanmış tahminlerin "
+    "offline oynatımı, canlı EEG değildir."
+)
+ONLINE_DEMO_CAPTION = (
+    "Demo paketi 58 katılımcının 4'ünü içerir (her deneyde outer fold sırasına göre ilk "
+    "iki katılımcı; performansa göre seçilmemiştir). Veri: BBBD (Madsen, Kuppa ve Parra), "
+    "CC BY 4.0."
 )
 
 
@@ -93,6 +108,51 @@ def _demo_manifest_for_identity(
     return manifest
 
 
+@st.cache_resource(show_spinner="Örnek demo paketi yükleniyor…")
+def _demo_catalog_for_identity(
+    bundle_dir: str, bundle_identity: tuple[Any, ...]
+) -> ReplayCatalog:
+    """Cache the hash-verified hosted-demo subset; identity binds the file bytes."""
+    if _bundle_identity(bundle_dir) != bundle_identity:
+        raise RuntimeError("Demo paketi yükleme sırasında değişti.")
+    return load_demo_catalog(bundle_dir)
+
+
+def _bundle_identity(bundle_dir: str) -> tuple[Any, ...]:
+    rows = []
+    for name in ("manifest.json", "replay_subset.csv"):
+        source = Path(bundle_dir) / name
+        stat = source.stat()
+        rows.append((name, file_sha256(source), int(stat.st_size)))
+    return tuple(rows)
+
+
+def _load_online_demo(
+    bundle_dir: str, manifest_path: str
+) -> tuple[ReplayCatalog, dict[str, Any] | None]:
+    catalog = _demo_catalog_for_identity(bundle_dir, _bundle_identity(bundle_dir))
+    try:
+        manifest, _ = load_demo_manifest(
+            manifest_path,
+            catalog=catalog,
+            source_binding=demo_source_binding(catalog.source_manifest),
+            require_reproducible=True,
+        )
+    except Exception:
+        manifest = None
+    return catalog, manifest
+
+
+def resolve_data_mode(config_path: str) -> str:
+    """full | demo; 'auto' (default) uses full outputs when all are present."""
+    requested = os.environ.get(DATA_MODE_ENV, "auto").strip().lower()
+    if requested in {"full", "demo"}:
+        return requested
+    if requested != "auto":
+        raise ValueError(f"Geçersiz {DATA_MODE_ENV} değeri.")
+    return "full" if full_sources_available(load_config(config_path)) else "demo"
+
+
 def _load_demo_manifest(config_path: str, manifest_path: str) -> dict[str, Any]:
     config = load_config(config_path)
     source = Path(manifest_path)
@@ -106,8 +166,11 @@ def _load_demo_manifest(config_path: str, manifest_path: str) -> dict[str, Any]:
     )
 
 
-def _render_identity_banner(page_title: str) -> None:
+def _render_identity_banner(page_title: str, *, online_demo: bool = False) -> None:
     st.title(page_title)
+    if online_demo:
+        st.info(ONLINE_DEMO_BANNER, icon="🌐")
+        st.caption(ONLINE_DEMO_CAPTION)
     st.caption("Önceden kaydedilmiş ve doğrulanmış tahminlerin zaman sıralı yeniden oynatımı.")
     st.markdown(
         """
@@ -447,7 +510,9 @@ def render_app(
 ) -> None:
     """Render the page from a verified catalog; safe to call from AppTest."""
     st.set_page_config(page_title=settings["page_title"], layout="wide")
-    _render_identity_banner(settings["page_title"])
+    _render_identity_banner(
+        settings["page_title"], online_demo=catalog.data_mode == "demo"
+    )
     controller, speed, active_scenario = _render_sidebar(
         catalog,
         settings,
@@ -464,9 +529,16 @@ def main() -> None:
     demo_config_path = os.environ.get(
         "BBBD_REPLAY_DEMO_CONFIG", "configs/replay_demo_scenarios.yaml"
     )
+    bundle_dir = os.environ.get(DEMO_BUNDLE_ENV, "demo_data")
+    demo_manifest = None
+    demo_unavailable = False
     try:
         settings = load_replay_ui_config(ui_config_path)
-        catalog = _load_catalog(config_path)
+        if resolve_data_mode(config_path) == "demo":
+            catalog, demo_manifest = _load_online_demo(bundle_dir, demo_config_path)
+            demo_unavailable = demo_manifest is None
+        else:
+            catalog = _load_catalog(config_path)
     except Exception as error:  # Streamlit must fail closed without source paths in UI.
         st.set_page_config(
             page_title="Çevrimdışı Kayıt Oynatma — kaynak doğrulama hatası",
@@ -475,12 +547,11 @@ def main() -> None:
         st.error("Doğrulanmış çevrimdışı kayıt kaynakları yüklenemedi. Arayüz başlatılmadı.")
         st.caption(f"Hata türü: {type(error).__name__}")
         return
-    demo_manifest = None
-    demo_unavailable = False
-    try:
-        demo_manifest = _load_demo_manifest(config_path, demo_config_path)
-    except Exception:
-        demo_unavailable = True
+    if catalog.data_mode == "full":
+        try:
+            demo_manifest = _load_demo_manifest(config_path, demo_config_path)
+        except Exception:
+            demo_unavailable = True
     render_app(
         catalog,
         settings,

@@ -8,11 +8,13 @@
 
 *Offline replay of precomputed outer-test predictions; this is not live EEG. The interface text is in Turkish.*
 
+**Online demo:** DEMO_URL — runs on a sample subset; see [Online demo](#online-demo).
+
 > **Status:** Research prototype, phase 1 complete. For BBBD Experiments 2 and 3 the
 > project implements and tests data validation, quality control, windowing, feature
 > extraction, nested leave-one-participant-out evaluation over 58 participants,
 > probability calibration, soft voting, paired bootstrap comparisons, a temporal
-> attention-state layer and an offline replay interface (460 tests). The system does
+> attention-state layer and an offline replay interface (477 tests). The system does
 > not acquire live EEG, does not make clinical assessments and does not infer a
 > "learning style".
 
@@ -246,6 +248,7 @@ validation modes and explicit confirmation flags; see each script's `--help`.
 | `19_run_offline_replay_ui.py` | Validates or launches the local Streamlit replay UI. |
 | `20_prepare_replay_demo_scenarios.py` | Prepares or verifies deterministic demo scenarios. |
 | `21_make_readme_figures.py` | Builds the README figures in `docs/images/` from the metric files. |
+| `22_build_demo_bundle.py` | Builds or verifies the small verified replay subset (`demo_data/`) for the online demo. |
 
 Some numbers are shared by several scripts and some numbers are skipped. Scripts were
 not renamed, so that references in earlier commits and documents stay valid. Four
@@ -309,8 +312,56 @@ These scenarios are not a scientific sample, evidence of model performance or
 validation of live EEG. Canonical-first selection does not change the model,
 threshold, guidance rule or replay order.
 
-The interface needs the `outputs/` files produced by the pipeline. They are not in the
-repository, so the corresponding scripts must be run first.
+The full interface needs the `outputs/` files produced by the pipeline, which are not in
+the repository. Without them the interface opens on the verified sample subset in
+`demo_data/` (see "Online demo" below).
+
+## Online demo
+
+**Demo link:** DEMO_URL *(to be added after deploying to Streamlit Community Cloud)*
+
+The full pipeline outputs (~120 MB of prediction files) are not in the repository, so
+the online demo runs on a small, verified subset in `demo_data/`. When the full outputs
+are missing the app switches to this bundle automatically and shows a banner (in
+Turkish) saying it is an online demo on a sample subset, an offline replay of
+precomputed predictions and not live EEG.
+
+- **Contents:** 4 participants (`exp2_sub-01`, `exp2_sub-02`, `exp3_sub-01`,
+  `exp3_sub-02`), 40 recordings, 5,538 windows; `replay_subset.csv` is about 1.9 MB. No
+  raw EEG, only the prediction, uncertainty and temporal-state fields the UI uses.
+- **Selection rule:** the first two participants of each experiment in outer-fold order,
+  plus the participant used by the demo scenarios. Selection does not look at
+  performance, probabilities or labels; the subset is not a scientific sample.
+- **Privacy:** recordings are stored only under opaque `replay-recording-…` IDs; the
+  canonical recording names, which carry the session (condition), are not in the
+  bundle. The true label is shown only when "Analysis mode" is switched on explicitly.
+- **Provenance:** `demo_data/manifest.json` binds the bundle to the SHA-256 of every full
+  source file, the offline replay run signature and the table's own SHA-256. The app
+  verifies the bundle on every start and refuses an altered one. The bundle is built
+  from the full outputs with `scripts/22_build_demo_bundle.py --build`; `--verify`
+  checks it without the full outputs and `--verify-sources` rebuilds it byte for byte
+  from them.
+- **Data attribution:** BBBD dataset (Madsen, Kuppa and Parra; Zenodo 19241964), used
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The data source can be chosen with an environment variable: `BBBD_REPLAY_DATA=auto`
+(default), `full` or `demo`. To try demo mode locally:
+
+```powershell
+$env:BBBD_REPLAY_DATA = "demo"; .\.venv\Scripts\python.exe -m streamlit run app\streamlit_app.py
+```
+
+### Deploying to Streamlit Community Cloud
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub and choose
+   **Create app → Deploy a public app from GitHub**.
+2. Repository: `fatmabeyzatt/bbbd-eeg-adaptive-learning`, Branch: `main`,
+   Main file path: `app/streamlit_app.py`.
+3. Under **Advanced settings** pick Python **3.13** (same as CI). Dependencies are
+   installed from `app/requirements.txt`, pinned to the same versions as
+   `requirements-lock.txt`. No secrets are needed.
+4. Click **Deploy** and put the resulting address in place of DEMO_URL above.
+
 
 ## Scientific limitations
 
@@ -327,13 +378,14 @@ repository, so the corresponding scripts must be run first.
 
 ```text
 bbbd-eeg-adaptive-learning/
-├── app/              # Streamlit replay interface
+├── app/              # Streamlit replay interface (Cloud entrypoint: streamlit_app.py)
 ├── configs/          # default.yaml, channel regions, replay settings
 ├── data/             # raw/processed/features (not in the repository, .gitignore)
+├── demo_data/        # small verified replay subset for the online demo
 ├── docs/             # methodology, decisions, scope, lessons learned (Turkish)
 ├── notebooks/
 ├── outputs/          # metrics, predictions, figures (not in the repository)
-├── scripts/          # numbered pipeline scripts 00–20
+├── scripts/          # numbered pipeline scripts 00–22
 ├── src/bbbd_eeg/     # package: QC, windowing, features, evaluation, replay
 └── tests/            # pytest tests
 ```
@@ -352,9 +404,9 @@ py -3.13 -m venv .venv
 
 **Tests and CI:** GitHub Actions (`.github/workflows/tests.yml`) runs the tests on
 Windows with Python 3.13 on every push. The BBBD data and pipeline outputs are not
-available in CI, so the 15 integration tests that read them are marked with
+available in CI, so the 17 integration tests that read them are marked with
 `requires_outputs` and skipped with an explicit reason; CI runs the tests that need
-no data. The full suite (460 tests) runs locally with the data and pipeline outputs.
+no data. The full suite (477 tests) runs locally with the data and pipeline outputs.
 
 `requirements-lock.txt` pins the package versions the results were produced with and
 installs the project in editable (`-e .`) mode; CI uses the same file.

@@ -8,11 +8,13 @@
 
 *Önceden hesaplanmış outer-test tahminlerinin çevrim dışı oynatımı; canlı EEG değildir.*
 
+**Çevrim içi demo:** DEMO_URL — örnek alt küme ile çalışır; ayrıntılar [Çevrim içi demo](#çevrim-içi-demo) bölümünde.
+
 > **Durum:** Araştırma prototipi tamamlandı. BBBD Deney 2 ve 3 için veri doğrulama,
 > kalite kontrol, pencereleme, özellik çıkarımı, 58 katılımcılı iç içe LOSO
 > değerlendirmesi, olasılık kalibrasyonu, soft voting, paired bootstrap
 > karşılaştırmaları, zamansal dikkat-durumu analizi ve çevrim dışı replay arayüzü
-> uygulanmış ve test edilmiştir (460 test). Sistem canlı EEG almaz, klinik
+> uygulanmış ve test edilmiştir (477 test). Sistem canlı EEG almaz, klinik
 > değerlendirme yapmaz ve "öğrenme stili" üretmez.
 
 ## Öne çıkanlar
@@ -242,6 +244,7 @@ Scriptler `scripts/` altında numara sırasıyla çalıştırılır. Uzun işler
 | `19_run_offline_replay_ui.py` | Yerel Streamlit replay arayüzünü doğrular veya başlatır. |
 | `20_prepare_replay_demo_scenarios.py` | Deterministik demo senaryolarını hazırlar veya doğrular. |
 | `21_make_readme_figures.py` | Metrik dosyalarından README grafiklerini `docs/images/` altına üretir. |
+| `22_build_demo_bundle.py` | Çevrim içi demo için doğrulanmış küçük replay alt kümesini (`demo_data/`) üretir veya doğrular. |
 
 Numaralandırmada aynı numarayı taşıyan birden fazla script ve boşluklar vardır;
 geçmiş commit ve belgelerdeki referansları bozmamak için scriptler yeniden
@@ -307,8 +310,57 @@ Canonical-first seçim modeli, threshold'u, guidance kuralını ya da replay sı
 değiştirmez. BBBD etiketleri recording boyunca sabittir; analysis-only hata örneği yalnız
 arayüzde görünür bir sınırlılığı açıklamak içindir.
 
-Arayüz, pipeline'ın ürettiği `outputs/` dosyalarına ihtiyaç duyar; bu dosyalar repoda
-bulunmadığından önce ilgili scriptlerin çalıştırılması gerekir.
+Tam arayüz, pipeline'ın ürettiği `outputs/` dosyalarına ihtiyaç duyar; bu dosyalar
+repoda bulunmaz. Bu dosyalar yoksa arayüz `demo_data/` altındaki doğrulanmış örnek alt
+kümeyle açılır (aşağıdaki "Çevrim içi demo" bölümü).
+
+## Çevrim içi demo
+
+**Demo bağlantısı:** DEMO_URL *(Streamlit Community Cloud'a yayınlandıktan sonra
+eklenecek)*
+
+Çevrim içi demo, tam pipeline çıktıları (~120 MB tahmin dosyası) repoda olmadığı için
+küçük ve doğrulanmış bir alt küme ile çalışır: `demo_data/`. Arayüz tam çıktıları
+bulamadığında bu pakete kendiliğinden geçer ve üstte şu uyarıyı gösterir: "Örnek alt
+küme ile çalışan çevrim içi demo; önceden hesaplanmış tahminlerin offline oynatımı,
+canlı EEG değildir."
+
+- **İçerik:** 4 katılımcı (`exp2_sub-01`, `exp2_sub-02`, `exp3_sub-01`, `exp3_sub-02`),
+  40 kayıt, 5.538 pencere; `replay_subset.csv` yaklaşık 1,9 MB. Ham EEG yoktur; yalnız
+  arayüzün kullandığı tahmin, belirsizlik ve zamansal durum alanları vardır.
+- **Seçim kuralı:** Her deney için outer fold sırasına göre ilk iki katılımcı ve demo
+  senaryolarının kullandığı katılımcı. Seçim performansa, olasılığa veya etikete
+  bakılmadan yapılır; bu alt küme bilimsel bir örneklem değildir.
+- **Gizlilik:** Kayıtlar yalnız opak `replay-recording-…` kimlikleriyle saklanır;
+  oturum (koşul) bilgisi taşıyan canonical kayıt adları pakette yoktur. Gerçek etiket
+  yalnız "Analiz modu" açıkça açıldığında gösterilir.
+- **Provenance:** `demo_data/manifest.json` paketi tam kaynak dosyaların SHA-256
+  değerlerine, offline replay run imzasına ve kendi tablo SHA-256 değerine bağlar.
+  Uygulama paketi her açılışta doğrular; değişmiş bir paket yüklenmez. Paket
+  `scripts/22_build_demo_bundle.py --build` ile tam çıktılardan üretilir;
+  `--verify` tam çıktılar olmadan, `--verify-sources` tam çıktılardan bayt bayt
+  yeniden üreterek doğrular.
+- **Veri atfı:** BBBD veri seti (Madsen, Kuppa ve Parra; Zenodo 19241964),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) lisansıyla kullanılmıştır.
+
+Veri kaynağı ortam değişkeniyle seçilebilir: `BBBD_REPLAY_DATA=auto` (varsayılan),
+`full` veya `demo`. Demo modunu yerelde denemek için:
+
+```powershell
+$env:BBBD_REPLAY_DATA = "demo"; .\.venv\Scripts\python.exe -m streamlit run app\streamlit_app.py
+```
+
+### Streamlit Community Cloud'a yayınlama
+
+1. [share.streamlit.io](https://share.streamlit.io) adresinde GitHub hesabıyla giriş
+   yapın ve **Create app → Deploy a public app from GitHub** seçin.
+2. Repository: `fatmabeyzatt/bbbd-eeg-adaptive-learning`, Branch: `main`,
+   Main file path: `app/streamlit_app.py`.
+3. **Advanced settings** içinde Python sürümü olarak **3.13** seçin (CI ile aynı).
+   Bağımlılıklar `app/requirements.txt` dosyasından kurulur; sürümler
+   `requirements-lock.txt` ile aynıdır. Gizli anahtar (secret) gerekmez.
+4. **Deploy** ile yayınlayın, verilen adresi yukarıdaki DEMO_URL yerine yazın.
+
 
 ## Bilimsel sınırlılıklar
 
@@ -324,13 +376,14 @@ bulunmadığından önce ilgili scriptlerin çalıştırılması gerekir.
 
 ```text
 bbbd-eeg-adaptive-learning/
-├── app/              # Streamlit replay arayüzü
+├── app/              # Streamlit replay arayüzü (Cloud girişi: streamlit_app.py)
 ├── configs/          # default.yaml, kanal bölgeleri, replay ayarları
 ├── data/             # raw/processed/features (repoda yok, .gitignore)
+├── demo_data/        # çevrim içi demo için doğrulanmış küçük replay alt kümesi
 ├── docs/             # yöntem, kararlar, kapsam, öğrendiklerim
 ├── notebooks/
 ├── outputs/          # metrikler, tahminler, figürler (repoda yok)
-├── scripts/          # 00–20 numaralı pipeline scriptleri
+├── scripts/          # 00–22 numaralı pipeline scriptleri
 ├── src/bbbd_eeg/     # paket: QC, pencereleme, özellik, değerlendirme, replay
 └── tests/            # pytest testleri
 ```
@@ -349,9 +402,9 @@ py -3.13 -m venv .venv
 
 **Testler ve CI:** GitHub Actions (`.github/workflows/tests.yml`) her push'ta Windows
 üzerinde Python 3.13 ile testleri çalıştırır. CI ortamında BBBD verisi ve pipeline
-çıktıları bulunmadığından, bu dosyaları okuyan 15 entegrasyon testi
+çıktıları bulunmadığından, bu dosyaları okuyan 17 entegrasyon testi
 `requires_outputs` işaretiyle açık bir nedenle atlanır; CI veri gerektirmeyen
-testleri çalıştırır. Tam paket (460 test), veri ve pipeline çıktıları olan yerel
+testleri çalıştırır. Tam paket (477 test), veri ve pipeline çıktıları olan yerel
 ortamda çalıştırılır.
 
 `requirements-lock.txt`, sonuçların üretildiği paket sürümlerini sabitler ve projeyi

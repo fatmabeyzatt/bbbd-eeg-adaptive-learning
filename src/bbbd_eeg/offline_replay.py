@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 from typing import Any, Iterable
 
 import numpy as np
@@ -74,8 +75,17 @@ def offline_replay_config_sha256(settings: dict[str, Any]) -> str:
     return _canonical_hash(settings)
 
 
+_PUBLIC_ID_RE = re.compile(r"^replay-recording-[0-9a-f]{16}$")
+
+
 def _public_recording_id(recording_id: str) -> str:
-    """Return a stable opaque ID without exposing session-derived condition metadata."""
+    """Return a stable opaque ID without exposing session-derived condition metadata.
+
+    An ID that is already public (as stored in the hosted demo bundle) is returned
+    unchanged, so the same recording keeps the same public ID in both data modes.
+    """
+    if _PUBLIC_ID_RE.match(recording_id):
+        return recording_id
     digest = hashlib.sha256(recording_id.encode("utf-8")).hexdigest()[:16]
     return f"replay-recording-{digest}"
 

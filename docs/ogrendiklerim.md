@@ -150,7 +150,7 @@ yazıyorum.
   yerine kaldığı yerden devam etmeyi sağladı. Her aşamadan önce iki fold'luk
   (fold 0 ve 30) bir mühendislik pilotu çalıştırıp, tam sonucun pilotla tutarlı
   olduğunu kontrol ettim.
-- **Test yazmak.** Proje sonunda 460 test var. Testler özellikle pencere
+- **Test yazmak.** Proje sonunda 477 test var. Testler özellikle pencere
   sınırlarını, fold'ların ayrık olduğunu, checkpoint bozulmasını ve imza
   uyuşmazlığını yakalamakta işe yaradı.
 - **Commit disiplini.** Her aşamayı tek bir anlamlı commit olarak (`feat:`,

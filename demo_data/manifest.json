@@ -1,0 +1,89 @@
+{
+  "columns": [
+    "experiment_id",
+    "participant_id",
+    "outer_fold",
+    "recording_id",
+    "window_id",
+    "start_sample",
+    "start_seconds",
+    "window_duration_seconds",
+    "stride_seconds",
+    "calibrated_lr_probability",
+    "instantaneous_lr_prediction",
+    "selected_temporal_config_id",
+    "temporal_alpha",
+    "temporal_threshold",
+    "temporal_consecutive",
+    "temporal_policy",
+    "smoothed_probability",
+    "temporal_state",
+    "temporal_alarm_active",
+    "disagreement_suppressed",
+    "lr_normalized_entropy",
+    "lr_margin_uncertainty",
+    "calibrated_svm_probability",
+    "calibrated_rf_probability",
+    "lr_vote",
+    "svm_vote",
+    "rf_vote",
+    "vote_pattern",
+    "model_disagreement",
+    "true_label",
+    "true_label_name"
+  ],
+  "counts": {
+    "experiment_window_counts": {
+      "2": 2448,
+      "3": 3090
+    },
+    "participant_count": 4,
+    "recording_count": 40,
+    "window_count": 5538
+  },
+  "manifest_config_sha256": "97a7c604c3b948aff6e4101d3084180c1ae02ea043bb469ae54591416c76869c",
+  "model_fit_count": 0,
+  "participants": [
+    "exp2_sub-01",
+    "exp2_sub-02",
+    "exp3_sub-01",
+    "exp3_sub-02"
+  ],
+  "protocol_version": "offline_replay_demo_bundle_v1",
+  "purpose": "hosted_online_demo_subset_not_scientific_sample",
+  "recording_id_policy": "opaque_public_recording_id_only",
+  "schema_version": 1,
+  "source_binding": {
+    "completion_marker_sha256": "999141b29118d497dbc9e939c0b107e74c9b1c9c5323974ad7c62c4791750d18",
+    "full_temporal_predictions_sha256": "98e28bc2e424257f00d6fc8a1d307162a1fa2addb251c598854e01c7ec524c27",
+    "offline_replay_config_sha256": "3d8788eb941a1470094c2241b1d41b7e336e2eff23c2d938d424a9d4551d906b",
+    "offline_replay_run_signature": "ee7cf9a56804bf7f030153d4a567e160db1ffd4af98007c40aa40751ff6b862d",
+    "uncertainty_predictions_sha256": "6d65d7e9b189842d2e9536a84442b5b48fbfd9bb960de6404ca01e1c8ebda338"
+  },
+  "source_sha256": {
+    "full_calibration_complete": "edbfb77534d0cd2a6cecfb1dc9651c59770e5c4fa881cdaaf213a0c81c2c7860",
+    "full_calibration_predictions": "a1b5db2ace784f7db8a8e635fd3fb014256f994466286ae4102d86c3190eaebc",
+    "full_temporal_complete": "c784f00f0766adc3721ce7d2c89526563de05cf15640f634e8704d74ecef5f7d",
+    "full_temporal_summary": "bc084ea1a4a63864a0637159bb0367ac6bf94234043a733ebf5450f571a62825",
+    "temporal_bootstrap_complete": "e24373b5ab8c041a6da558408a5c68904e8f094fea4a67d3b465a3faec976226",
+    "temporal_predictions": "98e28bc2e424257f00d6fc8a1d307162a1fa2addb251c598854e01c7ec524c27",
+    "temporal_selected_configs": "e7a41d8af47a9fa994d1528297bf15647fd4844cf54f2a419bcf027f9110877b",
+    "uncertainty_complete": "c05951265e3cec3bae14e4cba508a6ff1240db34c02e5d9ee2aa2cd4fa044641",
+    "uncertainty_predictions": "6d65d7e9b189842d2e9536a84442b5b48fbfd9bb960de6404ca01e1c8ebda338"
+  },
+  "subset_rule": {
+    "description_tr": "Her deney için outer fold sırasına göre ilk 2 katılımcı ve demo senaryo manifestinin kullandığı katılımcılar. Seçim performansa, olasılığa veya etikete bakılmadan yapılır.",
+    "ordering": [
+      "experiment_id",
+      "outer_fold",
+      "participant_id"
+    ],
+    "participants_per_experiment": 2,
+    "performance_based_selection": false,
+    "scenario_manifest_participants": [
+      "exp2_sub-01"
+    ]
+  },
+  "table_file": "replay_subset.csv",
+  "table_sha256": "22d5b9554cbc02cfd8cc8a1229ac75360a22e4d9317a3d441e50de1e61f011e9"
+}

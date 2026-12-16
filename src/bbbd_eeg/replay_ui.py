@@ -190,6 +190,7 @@ class ReplayCatalog:
     source_manifest: dict[str, Any] = field(repr=False)
     config_sha256: str
     run_signature: str
+    data_mode: str = "full"
 
     @property
     def row_count(self) -> int:
@@ -323,6 +324,28 @@ def load_verified_catalog(
 
 def clear_catalog_cache() -> None:
     _load_verified_catalog_cached.cache_clear()
+
+
+def full_sources_available(config: Mapping[str, Any]) -> bool:
+    """True when every verified full replay source file is present locally."""
+    settings = config["offline_replay"]
+    return all(Path(settings[path_key]).is_file() for path_key, _ in SOURCE_BINDINGS.values())
+
+
+def load_demo_catalog(bundle_dir: str | Path = "demo_data") -> ReplayCatalog:
+    """Load the committed, hash-verified demo subset (no full outputs required)."""
+    from bbbd_eeg.demo_bundle import demo_source_binding, load_demo_table
+
+    table, manifest = load_demo_table(bundle_dir)
+    binding = demo_source_binding(manifest)
+    return ReplayCatalog(
+        _table=table,
+        validation={"data_mode": "demo", **deepcopy(manifest["counts"])},
+        source_manifest=deepcopy(manifest),
+        config_sha256=binding["offline_replay_config_sha256"],
+        run_signature=binding["offline_replay_run_signature"],
+        data_mode="demo",
+    )
 
 
 @dataclass
