@@ -21,13 +21,14 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: requirements-lock.txt
 
-      - name: Install dependencies
+      # The lock file pins the exact versions the results were produced with; it
+      # also installs this package in editable mode.
+      - name: Install pinned dependencies
         run: |
-          python -m pip install --upgrade pip setuptools wheel
-          python -m pip install -r requirements.txt
-          python -m pip install -e .
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-lock.txt
 
       # BBBD data and pipeline outputs are not in the repository; tests that need
       # them are marked with requires_outputs and skipped with an explicit reason.

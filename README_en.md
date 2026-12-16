@@ -322,9 +322,8 @@ bbbd-eeg-adaptive-learning/
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-.\.venv\Scripts\python.exe -m pip install --upgrade pip setuptools wheel
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py --check
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py
@@ -335,6 +334,11 @@ Windows with Python 3.13 on every push. The BBBD data and pipeline outputs are n
 available in CI, so the 15 integration tests that read them are marked with
 `requires_outputs` and skipped with an explicit reason; CI runs the tests that need
 no data. The full suite (460 tests) runs locally with the data and pipeline outputs.
+
+`requirements-lock.txt` pins the package versions the results were produced with and
+installs the project in editable (`-e .`) mode; CI uses the same file.
+`requirements.txt` is only a loose list of direct dependencies. Newer scikit-learn
+releases (1.10+) are not compatible with the current code.
 
 Machine-specific paths go into `configs/local.yaml`, using
 `configs/local.example.yaml` as a template (this file is not committed). Setting up

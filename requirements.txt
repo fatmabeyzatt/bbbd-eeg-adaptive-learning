@@ -3,7 +3,8 @@ pandas
 scipy
 mne
 mne-bids
-scikit-learn
+# scikit-learn 1.10 LogisticRegression'dan `penalty` parametresini kaldırdı.
+scikit-learn<1.10
 matplotlib
 seaborn
 PyYAML

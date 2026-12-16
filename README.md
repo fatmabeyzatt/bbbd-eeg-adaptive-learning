@@ -319,9 +319,8 @@ bbbd-eeg-adaptive-learning/
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-.\.venv\Scripts\python.exe -m pip install --upgrade pip setuptools wheel
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py --check
 .\.venv\Scripts\python.exe scripts\19_run_offline_replay_ui.py
@@ -333,6 +332,11 @@ py -3.13 -m venv .venv
 `requires_outputs` işaretiyle açık bir nedenle atlanır; CI veri gerektirmeyen
 testleri çalıştırır. Tam paket (460 test), veri ve pipeline çıktıları olan yerel
 ortamda çalıştırılır.
+
+`requirements-lock.txt`, sonuçların üretildiği paket sürümlerini sabitler ve projeyi
+düzenlenebilir (`-e .`) modda kurar; CI da bu dosyayı kullanır. `requirements.txt`
+yalnız doğrudan bağımlılıkların gevşek listesidir. Daha yeni scikit-learn sürümleri
+(1.10+) mevcut kodla uyumlu değildir.
 
 Bilgisayara özel yollar `configs/local.example.yaml` örnek alınarak
 `configs/local.yaml` içine yazılır (bu dosya repoya eklenmez). Geliştirme ortamının
