@@ -4,6 +4,10 @@
 
 **English version:** [README_en.md](README_en.md)
 
+![Offline replay arayüzünde bir kaydın pencere pencere oynatılması](docs/images/replay_demo.gif)
+
+*Önceden hesaplanmış outer-test tahminlerinin çevrim dışı oynatımı; canlı EEG değildir.*
+
 > **Durum:** Araştırma prototipi tamamlandı. BBBD Deney 2 ve 3 için veri doğrulama,
 > kalite kontrol, pencereleme, özellik çıkarımı, 58 katılımcılı iç içe LOSO
 > değerlendirmesi, olasılık kalibrasyonu, soft voting, paired bootstrap
@@ -128,7 +132,7 @@ pipeline yeniden çalıştırılarak üretilir.
 | Logistic Regression | 0,587 (%95 GA 0,567–0,607) | 0,657 | 0,631 | 0,242 | 0,107 |
 | Linear SVM | 0,585 (%95 GA 0,565–0,604) | 0,652 | 0,631 | 0,242 | 0,103 |
 | Random Forest | 0,570 (%95 GA 0,552–0,588) | 0,612 | 0,612 | 0,244 | 0,080 |
-| Seçilen soft voting | 0,586 | 0,647 | 0,639 | 0,242 | 0,102 |
+| Seçilen soft voting | 0,586 (%95 GA 0,566–0,607) | 0,647 | 0,639 | 0,242 | 0,102 |
 
 \* Tek modellerde kalibrasyonsuz nested LOSO, 588 kaydın tamamı üzerinden (pooled)
 kayıt düzeyi BA; soft voting satırında katılımcı ortalaması kayıt düzeyi BA.
@@ -140,6 +144,10 @@ kalibrasyon ayrımı belirgin değiştirmemiştir (ör. LR 0,587 → 0,588).
   üstünlük yok. Bu nedenle sade ve yorumlanabilir **calibrated Logistic Regression**
   ana model olarak sabitlenmiştir (istatistiksel üstünlük iddiası değildir).
 - Kalibrasyon LR için ECE'yi 0,122'den 0,107'ye, RF için 0,101'den 0,080'e indirmiştir.
+
+![Modellerin katılımcı ortalaması balanced accuracy değerleri ve %95 güven aralıkları; hepsi şans düzeyinin biraz üzerinde](docs/images/model_comparison.png)
+
+![Logistic Regression için 58 katılımcının balanced accuracy değerleri; 10 katılımcı şansın altında](docs/images/participant_distribution.png)
 
 ### Zamansal katman (katılımcı ortalaması kayıt düzeyi BA)
 
@@ -153,6 +161,11 @@ kalibrasyon ayrımı belirgin değiştirmemiştir (ör. LR 0,587 → 0,588).
   **sonuçsuz**. Temporal kural yanlış alarmları azaltırken kaçırma oranını ve ilk
   alarm gecikmesini (yaklaşık 48 sn → 72 sn) artırır; bu bir güvenlik/duyarlılık
   takasıdır, net üstünlük değildir.
+
+![Zamansal katman: kayıt düzeyi balanced accuracy ile yanlış alarm ve kaçırma oranları](docs/images/temporal_comparison.png)
+
+Grafikler `scripts/21_make_readme_figures.py` ile `outputs/metrics/` dosyalarından
+yeniden üretilebilir.
 
 ### Sonuçların yorumu ve sınırlılıklar
 
@@ -228,6 +241,7 @@ Scriptler `scripts/` altında numara sırasıyla çalıştırılır. Uzun işler
 | `18_run_offline_replay_pilot.py` | Salt okunur çevrim dışı replay pilotu. |
 | `19_run_offline_replay_ui.py` | Yerel Streamlit replay arayüzünü doğrular veya başlatır. |
 | `20_prepare_replay_demo_scenarios.py` | Deterministik demo senaryolarını hazırlar veya doğrular. |
+| `21_make_readme_figures.py` | Metrik dosyalarından README grafiklerini `docs/images/` altına üretir. |
 
 Numaralandırmada aynı numarayı taşıyan birden fazla script ve boşluklar vardır;
 geçmiş commit ve belgelerdeki referansları bozmamak için scriptler yeniden
@@ -254,6 +268,13 @@ gösterilebilen ground truth model girdisi değildir ve replay sırasını ya da
 state'i değiştirmez. BBBD etiketi kayıt boyunca sabit olduğundan temporal state'ler
 gerçek kayıt-içi dikkat geçişlerinin doğrulanması sayılmaz. Öğrenme önerisi de
 bilimsel olarak doğrulanmış bir müdahale değil, prototip sunum davranışıdır.
+
+!["Süreklilik gösteren dikkat azalması" demo senaryosu: temporal alarm aktif ve prototip öneri mesajı görünüyor](docs/images/ui_sustained.png)
+
+!["Model uyuşmazlığı örneği" demo senaryosu: LR, SVM ve RF oyları farklı](docs/images/ui_disagreement.png)
+
+*Ekran görüntüleri önceden hesaplanmış tahminlerin offline replay'ini gösterir; canlı
+EEG değildir. Analysis mode kapalıdır, gerçek etiket gösterilmez.*
 
 Headless kaynak ve görünüm kontrolü:
 

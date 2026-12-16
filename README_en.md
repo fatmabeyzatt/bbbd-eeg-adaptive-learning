@@ -4,6 +4,10 @@
 
 **Türkçe sürüm:** [README.md](README.md)
 
+![Window-by-window playback of one recording in the offline replay interface](docs/images/replay_demo.gif)
+
+*Offline replay of precomputed outer-test predictions; this is not live EEG. The interface text is in Turkish.*
+
 > **Status:** Research prototype, phase 1 complete. For BBBD Experiments 2 and 3 the
 > project implements and tests data validation, quality control, windowing, feature
 > extraction, nested leave-one-participant-out evaluation over 58 participants,
@@ -130,7 +134,7 @@ repository; they are produced by running the pipeline.
 | Logistic Regression | 0.587 (95% CI 0.567–0.607) | 0.657 | 0.631 | 0.242 | 0.107 |
 | Linear SVM | 0.585 (95% CI 0.565–0.604) | 0.652 | 0.631 | 0.242 | 0.103 |
 | Random Forest | 0.570 (95% CI 0.552–0.588) | 0.612 | 0.612 | 0.244 | 0.080 |
-| Selected soft voting | 0.586 | 0.647 | 0.639 | 0.242 | 0.102 |
+| Selected soft voting | 0.586 (95% CI 0.566–0.607) | 0.647 | 0.639 | 0.242 | 0.102 |
 
 \* For the single models, recording-level BA from uncalibrated nested LOSO, pooled
 over all 588 recordings; for soft voting, participant-mean recording-level BA.
@@ -144,6 +148,10 @@ calibration did not materially change discrimination (e.g. LR 0.587 → 0.588).
   superiority).
 - Calibration reduced ECE from 0.122 to 0.107 for LR and from 0.101 to 0.080 for RF.
 
+![Participant-mean balanced accuracy with 95% confidence intervals for each model; all slightly above chance](docs/images/model_comparison.png)
+
+![Balanced accuracy of the 58 participants for Logistic Regression; 10 participants are below chance](docs/images/participant_distribution.png)
+
 ### Temporal layer (participant-mean recording-level BA)
 
 | Method | Recording BA | Attentive false-alert rate | Distracted miss rate |
@@ -156,6 +164,11 @@ calibration did not materially change discrimination (e.g. LR 0.587 → 0.588).
   **inconclusive**. The temporal rule reduces false alerts but increases misses and
   first-alert latency (about 48 s → 72 s). This is a safety/sensitivity trade-off,
   not a net improvement.
+
+![Temporal layer: recording-level balanced accuracy and false-alert and miss rates](docs/images/temporal_comparison.png)
+
+The figures (with Turkish labels) can be regenerated from `outputs/metrics/` with
+`scripts/21_make_readme_figures.py`.
 
 ### Interpretation and limitations
 
@@ -232,6 +245,7 @@ validation modes and explicit confirmation flags; see each script's `--help`.
 | `18_run_offline_replay_pilot.py` | Read-only offline replay pilot. |
 | `19_run_offline_replay_ui.py` | Validates or launches the local Streamlit replay UI. |
 | `20_prepare_replay_demo_scenarios.py` | Prepares or verifies deterministic demo scenarios. |
+| `21_make_readme_figures.py` | Builds the README figures in `docs/images/` from the metric files. |
 
 Some numbers are shared by several scripts and some numbers are skipped. Scripts were
 not renamed, so that references in earlier commits and documents stay valid. Four
@@ -256,6 +270,13 @@ not a model input and does not change the replay order or the temporal state. Be
 BBBD labels are constant within a recording, the temporal states do not validate real
 within-recording attention transitions. The learning suggestion is prototype
 presentation behaviour, not a scientifically validated intervention.
+
+!["Sustained attention decrease" demo scenario: the temporal alarm is active and the prototype suggestion is shown](docs/images/ui_sustained.png)
+
+!["Model disagreement" demo scenario: the LR, SVM and RF votes differ](docs/images/ui_disagreement.png)
+
+*The screenshots show an offline replay of precomputed predictions; this is not live
+EEG. Analysis mode is off and no ground-truth label is shown.*
 
 Headless source and view check:
 
