@@ -1,5 +1,7 @@
 # EEG Tabanlı Bilişsel Durum Analizi ve Uyarlanabilir Öğrenme Modeli
 
+**English version:** [README_en.md](README_en.md)
+
 > **Durum:** Araştırma prototipi tamamlandı. BBBD Deney 2 ve 3 için veri doğrulama,
 > kalite kontrol, pencereleme, özellik çıkarımı, 58 katılımcılı iç içe LOSO
 > değerlendirmesi, olasılık kalibrasyonu, soft voting, paired bootstrap
@@ -160,6 +162,35 @@ kalibrasyon ayrımı belirgin değiştirmemiştir (ör. LR 0,587 → 0,588).
 - BBBD etiketleri kayıt boyunca sabittir. Bu nedenle zamansal katman gerçek
   kayıt-içi dikkat geçişlerini tespit ettiğini kanıtlamaz.
 - Sonuçlar laboratuvar koşulları, iki deney ve 58 katılımcıyla sınırlıdır.
+
+## Yol haritası
+
+**Faz 1: Sinyal analizi ve dikkat eğilimi tahmini (tamamlandı)**
+
+- Veri doğrulama, kalite kontrol, pencereleme ve bölgesel bant gücü özellikleri
+- Sızıntısız iç içe LOSO ile sınıflandırma (LR, Linear SVM, Random Forest)
+- Olasılık kalibrasyonu, soft voting ve paired bootstrap karşılaştırmaları
+- Belirsizlik ve model uyuşmazlığı denetimi, zamansal dikkat-durumu katmanı
+- Doğrulanmış tahminleri oynatan çevrim dışı replay arayüzü
+
+**Faz 2: Uyarlanabilir öğrenme modülü (geliştiriliyor)**
+
+- EEG'den gelen dikkat eğilimine göre eğitim metninin sunumunu uyarlayan bir modül
+  (örneğin metni bölümlere ayırma, özet veya tekrar önerme)
+- Kullanıcıya önerilen odak süresini gösteren bir bileşen
+- Şu an replay arayüzünde yalnız sabit, kural tabanlı ve tanı içermeyen bir öneri
+  metni bulunur. `src/bbbd_eeg/decision_support.py` bu modül için ayrılmış bir
+  iskelettir ve henüz uygulanmamıştır.
+
+Faz 2 henüz bilimsel olarak doğrulanmamıştır. Metin uyarlamanın veya önerilen odak
+süresinin öğrenmeye etkisi bu projede test edilmemiştir; bu nedenle Faz 2 çıktıları
+kanıtlanmış bir eğitim müdahalesi olarak sunulmayacaktır. BBBD etiketleri kayıt
+boyunca sabit olduğundan, odak süresi gibi zamana bağlı önerilerin doğrulanması
+ayrı bir veri ve deney tasarımı gerektirir.
+
+**Diğer olası çalışmalar:** iç içe ve sızıntısız Stacking, aynı LOSO protokolünde
+derin öğrenme (ör. EEGNet) karşılaştırması, katılımcıya özgü kalibrasyon, Deney 2↔3
+transfer testi ve ham EEG'nin 128 örnek/s akış olarak işlenmesi.
 
 ## Pipeline / scriptler
 
